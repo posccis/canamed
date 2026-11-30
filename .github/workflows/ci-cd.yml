@@ -1,0 +1,227 @@
+name: CI/CD — Build, Test, Publish GHCR & Deploy VPS
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      deploy_tag:
+        description: "Tag de imagem especifica para deploy (deixe vazio para construir o commit atual)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: canamed-production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ===========================================================================
+  # ETAPA 1: Testes Automatizados e Validacao de Compilacao (.NET 10 + React 19)
+  # ===========================================================================
+  test-and-validate:
+    name: Testes & Compilação (.NET 10 + React 19)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar dependências .NET
+        run: dotnet restore Canamed.sln
+
+      - name: Compilar Backend (.NET 10 Release)
+        run: dotnet build Canamed.sln --configuration Release --no-restore --nologo
+
+      - name: Executar Testes Automatizados do Backend (xUnit)
+        run: dotnet test backend/tests/Canamed.UnitTests/Canamed.UnitTests.csproj --configuration Release --no-build --nologo --verbosity normal
+
+      - name: Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências do Frontend
+        run: npm --prefix frontend ci --no-audit --no-fund
+
+      - name: Executar Testes Automatizados do Frontend (Vitest)
+        run: npm --prefix frontend run test -- --run
+
+      - name: Validar Build de Produção do Frontend (TypeScript + Vite)
+        run: npm --prefix frontend run build
+
+  # ===========================================================================
+  # ETAPA 2: Build Multi-Stage e Publicacao no GitHub Container Registry (GHCR)
+  # ===========================================================================
+  build-and-push-ghcr:
+    name: Build & Push Docker Images (GHCR)
+    needs: test-and-validate
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      ghcr_prefix: ${{ steps.meta.outputs.ghcr_prefix }}
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Definir metadados e tags rastreáveis das imagens
+        id: meta
+        run: |
+          OWNER_LC=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          if [ -n "${{ inputs.deploy_tag }}" ]; then
+            IMAGE_TAG="${{ inputs.deploy_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            IMAGE_TAG="${GITHUB_REF#refs/tags/}"
+          else
+            IMAGE_TAG="sha-${SHORT_SHA}"
+          fi
+          echo "owner_lc=${OWNER_LC}" >> "$GITHUB_OUTPUT"
+          echo "ghcr_prefix=ghcr.io/${OWNER_LC}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Autenticar no GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir e Publicar Imagem do Backend (canamed-api)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-api:latest
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-api:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-api:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=Cana Med Mulher API
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Construir e Publicar Imagem do Frontend + Nginx (canamed-web)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=/api/v1
+          tags: |
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-web:latest
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-web:${{ steps.meta.outputs.image_tag }}
+            ${{ steps.meta.outputs.ghcr_prefix }}/canamed-web:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.title=Cana Med Mulher Web & Reverse Proxy
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  # ===========================================================================
+  # ETAPA 3: Deploy Automatizado via SSH na VPS Google Cloud (Zero Build na VPS)
+  # ===========================================================================
+  deploy-vps:
+    name: Deploy na VPS Google Cloud (e2-micro)
+    needs: build-and-push-ghcr
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout dos artefatos de orquestração (deploy/)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy
+
+      - name: Validar presença dos GitHub Secrets obrigatórios
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+        run: |
+          MISSING=0
+          for VAR in VPS_HOST VPS_USER VPS_SSH_KEY VPS_DEPLOY_PATH; do
+            if [ -z "${!VAR}" ]; then
+              echo "::error::GitHub Secret obrigatório ausente: ${VAR}"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -eq 1 ]; then
+            echo "Configure os secrets conforme docs/deployment/github-secrets.md"
+            exit 1
+          fi
+
+      - name: Configurar cliente SSH com chave exclusiva do GitHub Actions
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${VPS_SSH_KEY}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${VPS_HOST}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sincronizar docker-compose.prod.yml e scripts operacionais para a VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+        run: |
+          scp -i ~/.ssh/id_ed25519 \
+            deploy/docker-compose.prod.yml \
+            "${VPS_USER}@${VPS_HOST}:${VPS_DEPLOY_PATH}/docker-compose.prod.yml"
+          scp -i ~/.ssh/id_ed25519 \
+            deploy/nginx/conf.d/default-ssl.conf.template \
+            "${VPS_USER}@${VPS_HOST}:${VPS_DEPLOY_PATH}/nginx/default-ssl.conf.template"
+          scp -i ~/.ssh/id_ed25519 \
+            deploy/scripts/*.sh \
+            "${VPS_USER}@${VPS_HOST}:${VPS_DEPLOY_PATH}/scripts/"
+
+      - name: Executar Pull do GHCR, Migrations, Rollout e Health Checks na VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN != '' && secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ needs.build-and-push-ghcr.outputs.image_tag }}
+          GHCR_PREFIX: ${{ needs.build-and-push-ghcr.outputs.ghcr_prefix }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 "${VPS_USER}@${VPS_HOST}" \
+            "chmod +x '${VPS_DEPLOY_PATH}'/scripts/*.sh && \
+             echo '${GHCR_TOKEN}' | docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin && \
+             VPS_DEPLOY_PATH='${VPS_DEPLOY_PATH}' '${VPS_DEPLOY_PATH}/scripts/deploy.sh' '${IMAGE_TAG}' '${GHCR_PREFIX}' && \
+             docker logout ghcr.io >/dev/null 2>&1 || true"

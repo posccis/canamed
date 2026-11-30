@@ -1322,6 +1322,28 @@ Implementação completa das 7 especificações administrativas aprovadas para a
 - **LOCAIS AFETADOS**: Repositório completo (`backend/`, `frontend/`, `specs/`, `docs/`, `.agents/`, `GEMINI.md`).
 - **RESULTADO**: `main` atualizada com toda a evolução de `victorgomes-csi/canamed` + arquitetura multiagente e mock de confirmação em dev.
 
+---
+
+### [2026-11-30] Preparação Integral de Infraestrutura, Containerização, VPS Google Cloud e CI/CD GitHub Actions
+- **AÇÃO**: Preparação completa da infraestrutura de produção e esteira de CI/CD para o Cana Med Mulher:
+  1. **VPS Google Cloud (`canamed-mulher-server` / `us-central1-a` / Debian 13 Trixie / `e2-micro`):**
+     - Atualização de pacotes de sistema e validação do Docker Engine `29.10.1` + Docker Compose `v5.8.1`.
+     - Persistência de `/swapfile` (1024 MiB) no `/etc/fstab` e sintonia de kernel em `/etc/sysctl.d/99-canamed-e2micro.conf` (`vm.swappiness=10`, `vm.vfs_cache_pressure=50`, `vm.overcommit_memory=1`).
+     - Rotação de logs configurada em `/etc/docker/daemon.json` e limite de `systemd-journald` (`100M`).
+     - Estrutura `/opt/canamed` com permissões estritas (`0750`/`0700`), geração de `/opt/canamed/.env` (`0600`) com senha criptograficamente aleatória de 256 bits e chave SSH Ed25519 exclusiva para o GitHub Actions (`~/.ssh/github_actions_canamed_ed25519`).
+     - Regra de firewall VPC `canamed-allow-web` liberando exclusivamente `tcp:80,tcp:443` para a tag `canamed-web` (mantendo `5432` e `8080` fechadas externamente).
+  2. **Containerização Multi-Stage & Orquestração:**
+     - `backend/Dockerfile`: build multi-stage `.NET 10`, geração antecipada do script idempotente `/app/migrations.sql`, execução sob usuário não privilegiado `app` (UID `1654`), Workstation GC e Hard Heap Limit (`280 MB`) para `e2-micro`.
+     - `frontend/Dockerfile` + `deploy/nginx/`: build React 19/Vite/Tailwind empacotado em imagem unificada `nginx:1.27-alpine` (SPA estático + reverse proxy `/api/v1/` + rate limiting + headers OWASP + suporte Certbot/Let's Encrypt).
+     - `deploy/docker-compose.prod.yml` e scripts operacionais em `deploy/scripts/` (`deploy.sh`, `backup-postgres.sh`, `restore-postgres.sh`, `rollback.sh`, `enable-https.sh`).
+  3. **CI/CD & Documentação:**
+     - Workflow `.github/workflows/ci-cd.yml` (Testes .NET/Vitest -> Build & Push GHCR -> Deploy SSH na VPS).
+     - Documentação completa em `docs/deployment/` (`architecture.md`, `infrastructure.md`, `environment-variables.md`, `github-secrets.md`, `deployment.md`, `backup-and-restore.md`, `rollback.md`, `troubleshooting.md`).
+- **MOTIVO**: Missão de preparação integral de infraestrutura e deploy automatizado exclusivamente via GitHub Actions.
+- **LOCAIS AFETADOS**: `.dockerignore`, `backend/Dockerfile`, `frontend/Dockerfile`, `deploy/**`, `.github/workflows/ci-cd.yml`, `docs/deployment/**`, VPS `canamed-mulher-server`.
+- **RESULTADO**: Ambiente de produção e pipeline CI/CD 100% preparados, validados e documentados.
+
+
 
 
 
