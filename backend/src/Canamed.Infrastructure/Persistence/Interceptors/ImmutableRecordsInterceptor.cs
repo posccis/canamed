@@ -53,8 +53,10 @@ public sealed class ImmutableRecordsInterceptor : SaveChangesInterceptor
         entity is MedicalRecord
             or MedicalRecordAddendum
             or GynecologicalConsultationData
+            or MedicalDocument
+            or AuditEvent
             or PrenatalVisitRecord
             or PreventiveScreeningRecord
-            or MedicalDocument
-            or AuditEvent;
+            or LarcPlacementRecord
+            or PatientExamAttachment;
 }

@@ -1,15 +1,15 @@
-/*
+﻿/*
  * Tokens visuais oficiais da marca.
  * Fonte de verdade: assets/brand/ e docs/identidade-visual.md.
  * Não alterar valores sem atualização formal da identidade visual.
  */
 :root {
-  /* Cores de Marca Oficial Cana Med Mulher (GEMINI.md & docs/identidade-visual.md) */
-  --brand-primary: #008080;       /* Teal Verde Água Oficial */
-  --brand-hover: #005F6A;         /* Azul Petróleo Oficial */
-  --brand-magenta: #66CDAA;       /* Verde Menta Oficial */
-  --brand-lilac: #4DB6AC;         /* Apoio visual Teal/Menta */
-  --brand-soft: #E6FFFA;          /* Fundo selecionado / destaque suave Teal */
+  /* Cores de Marca Cana Med Mulher (protótipo dashboard_administrativo_canamed.html) */
+  --brand-primary: #852A91;       /* Roxo de marca (Ações principais) */
+  --brand-hover: #6F217B;         /* Roxo mais escuro (Hover) */
+  --brand-magenta: #D83C91;       /* Destaques sutis */
+  --brand-lilac: #B77AD8;         /* Apoio visual */
+  --brand-soft: #F7ECF8;          /* Fundos selecionados / Destaques suaves */
 
   /* Base Clínica Neutra */
   --base-bg: #F7F8FA;            /* Fundo geral do sistema */
@@ -35,8 +35,8 @@
   /* Compatibilidade com tokens legados do tema */
   --color-primary: var(--brand-primary);
   --color-primary-hover: var(--brand-hover);
-  --color-secondary: #005F6A;
-  --color-secondary-hover: #004D56;
+  --color-secondary: #6F217B;
+  --color-secondary-hover: #581862;
   --color-accent: var(--brand-magenta);
   --color-text: var(--content-primary);
   --color-text-muted: var(--content-secondary);
@@ -90,7 +90,7 @@
   --input-border: var(--base-border);
   --input-border-hover: var(--content-muted);
   --input-border-focus: var(--brand-primary);
-  --input-focus-ring: rgba(0, 128, 128, 0.22);
+  --input-focus-ring: rgba(133, 42, 145, 0.2);
   --input-radius: 8px;
   --input-bg: #ffffff;
   --input-bg-subtle: #f8fafc;
@@ -518,7 +518,7 @@ body {
   -webkit-appearance: none;
   -moz-appearance: none;
   padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23008080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23852A91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 16px;
@@ -718,11 +718,11 @@ body {
 }
 
 .agenda__item--status-agendado {
-  border-left-color: #005F6A;
+  border-left-color: #6F217B;
 }
 
 .agenda__item--status-confirmado {
-  border-left-color: #008080;
+  border-left-color: #852A91;
 }
 
 .agenda__item--status-aguardando {
@@ -800,7 +800,7 @@ body {
 }
 
 .agenda-weekly__header--today {
-  background: #e6f4f1;
+  background: #F7ECF8;
   border-bottom: 2px solid var(--color-primary);
 }
 
@@ -1717,9 +1717,9 @@ body {
 }
 
 .badge--risk-verde {
-  background-color: #e6fffa;
-  color: #005f6a;
-  border: 1px solid #66cdaa;
+  background-color: #F7ECF8;
+  color: #6F217B;
+  border: 1px solid #B77AD8;
 }
 
 .badge--risk-azul {
@@ -1729,9 +1729,9 @@ body {
 }
 
 .badge--payment-pago {
-  background-color: #e6fffa;
-  color: #005f6a;
-  border: 1px solid #66cdaa;
+  background-color: #F7ECF8;
+  color: #6F217B;
+  border: 1px solid #B77AD8;
 }
 
 .badge--payment-pendente {
@@ -2741,112 +2741,74 @@ body {
 
 .btn-secondary-prototype:hover {
   background-color: var(--base-bg, #f7f8fa);
-  color: var(--brand-primary, #008080);
-  border-color: var(--brand-primary, #008080);
+  color: var(--brand-primary, #852a91);
+  border-color: var(--brand-primary, #852a91);
 }
 
 /* ==========================================================================
-   Componentes Clínicos Especializados GO (PEP Ginecológico & Obstétrico)
+   Central de Anamnese Ginecológica (Cana Med Mulher)
    ========================================================================== */
-
-.clinical-alerts-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+.complaint-chip {
+  user-select: none;
+}
+.complaint-chip:hover:not(:disabled) {
+  background-color: #E2E8F0 !important;
+  border-color: var(--color-brand-primary, #852A91) !important;
+  color: var(--color-primary-dark, #6F217B) !important;
+}
+.complaint-chip--active {
+  background-color: #F7ECF8 !important;
+  border-color: var(--color-brand-primary, #852A91) !important;
+  color: var(--color-primary-dark, #6F217B) !important;
+  box-shadow: 0 1px 3px rgba(0, 128, 128, 0.15);
+}
+.hma-snippet-btn:hover:not(:disabled) {
+  background-color: #E2E8F0 !important;
+  border-color: var(--color-brand-primary, #852A91) !important;
+  color: var(--color-primary-dark, #6F217B) !important;
 }
 
-.clinical-alert {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: var(--radius-md, 10px);
-  border: 1px solid transparent;
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
 
-.clinical-alert--warning {
-  background-color: var(--status-warning-bg, #FDF0E1);
-  border-color: #F6AD55;
-  color: var(--status-warning, #A96512);
-}
 
-.clinical-alert--danger {
-  background-color: var(--status-error-bg, #FCECEE);
-  border-color: #FC8181;
-  color: var(--status-error, #C33D49);
-  box-shadow: var(--shadow-sm);
-}
 
-.obs-calc-card {
-  background-color: #F0FDF9;
-  border: 1px solid #B2F5EA;
-  border-radius: var(--radius-lg, 14px);
-  padding: 1rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.obs-calc-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.75rem;
-  font-size: 0.78rem;
-}
-
-.prenatal-card {
-  background-color: #FFFFFF;
-  border: 1px solid var(--base-border, #E2E6EC);
-  border-radius: var(--radius-lg, 14px);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.pep-section-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+/* Cockpit do Consultório: Dock e Footer Sticky (Task 8 / RN-009) */
+.consultation-dock--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-neutral-border, #CBD5E1);
+  padding: 0.65rem 0.5rem;
   margin-bottom: 1.25rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--base-border, #E2E6EC);
-  overflow-x: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.pep-section-tab {
-  display: inline-flex;
+.consultation-footer--sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--color-neutral-border, #CBD5E1);
+  padding: 0.85rem 1.25rem;
+  margin-top: 1.5rem;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: var(--radius-md, 10px);
-  border: 1px solid var(--base-border, #E2E6EC);
-  background-color: #FFFFFF;
-  color: var(--content-secondary, #626B79);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  text-decoration: none;
 }
 
-.pep-section-tab:hover {
-  background-color: var(--brand-soft, #E6FFFA);
-  color: var(--brand-hover, #005F6A);
-  border-color: #B2F5EA;
+/* Modo Privacidade Clínica (Task 9 / RN-005) */
+.privacy-blur {
+  filter: blur(8px);
+  transition: filter 0.2s ease-in-out;
+  user-select: none;
 }
 
-.pep-section-tab--active {
-  background-color: var(--brand-primary, #008080);
-  color: #FFFFFF;
-  border-color: var(--brand-primary, #008080);
+.privacy-blur:hover,
+.privacy-blur:focus-within {
+  filter: none;
+  user-select: auto;
 }
-
-
 

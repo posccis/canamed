@@ -27,32 +27,6 @@ public sealed class ImmutableRecordsInterceptorTests
         var record = MedicalRecord.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, now);
         var addendum = MedicalRecordAddendum.Create(record.Id, Guid.NewGuid(), "Justificativa", "Nota clínica", now);
         var gynData = GynecologicalConsultationData.Create(record.Id, now);
-        var prenatalVisit = PrenatalVisitRecord.Create(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            record.Id,
-            DateOnly.FromDateTime(now.UtcDateTime),
-            gestationalAgeWeeks: 20,
-            gestationalAgeDays: 2,
-            weightKg: 65.0,
-            bloodPressure: "120/80",
-            uterineHeightCm: 20.0,
-            fetalHeartRateBpm: 140,
-            fetalMovementPresent: true,
-            edemaClassification: "Ausente",
-            fetalPresentation: "Cefálica",
-            clinicalNotes: "Evolução normal.",
-            now: now);
-        var preventiveScreening = PreventiveScreeningRecord.Create(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            record.Id,
-            "citopatologico",
-            DateOnly.FromDateTime(now.UtcDateTime),
-            "Negativo para lesão intraepitelial ou malignidade",
-            "normal",
-            DateOnly.FromDateTime(now.UtcDateTime).AddYears(1),
-            now);
         var document = MedicalDocument.CreateDraft(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -68,8 +42,6 @@ public sealed class ImmutableRecordsInterceptorTests
         Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(record));
         Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(addendum));
         Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(gynData));
-        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(prenatalVisit));
-        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(preventiveScreening));
         Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(document));
         Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(audit));
     }
@@ -151,6 +123,63 @@ public sealed class ImmutableRecordsInterceptorTests
         context.SaveChanges();
 
         context.MedicalDocuments.Remove(document);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => context.SaveChanges());
+        Assert.Equal(ImmutableRecordsInterceptor.DeletionBlockedMessage, ex.Message);
+    }
+
+    [Fact]
+    public void IsImmutableEntity_IdentifiesSpecializedGynecologicalEntities_RN_004()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var clinicId = Guid.NewGuid();
+        var patientId = Guid.NewGuid();
+        var recordId = Guid.NewGuid();
+
+        var prenatal = PrenatalVisitRecord.Create(
+            clinicId, patientId, recordId, DateOnly.FromDateTime(DateTime.UtcNow), 24, 0, 65, "120/80", 24, 140, true, "Ausente", "Cefálica", null, now);
+        var screening = PreventiveScreeningRecord.Create(
+            clinicId, patientId, recordId, "papanicolaou", DateOnly.FromDateTime(DateTime.UtcNow), "Negativo", "Normal", null, now);
+        var larc = LarcPlacementRecord.Create(
+            clinicId, patientId, recordId, "diu_hormonal", "Mirena", "LOTE123", DateOnly.FromDateTime(DateTime.UtcNow), 7.0m, "Sem intercorrências", now);
+        var attachment = PatientExamAttachment.Create(
+            clinicId, patientId, recordId, "USG", "usg_transvaginal", DateOnly.FromDateTime(DateTime.UtcNow), "Lab", "Obs", "a.pdf", "application/pdf", 1024, "hash", "path", "user1", "User", now);
+
+        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(prenatal));
+        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(screening));
+        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(larc));
+        Assert.True(ImmutableRecordsInterceptor.IsImmutableEntity(attachment));
+    }
+
+    [Fact]
+    public void SaveChanges_DeveBloquearExclusaoDePrenatalVisitRecord_RN_004()
+    {
+        using var context = CreateDbContext();
+        var now = DateTimeOffset.UtcNow;
+        var prenatal = PrenatalVisitRecord.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), 20, 0, 60, "110/70", 20, 140, true, "Ausente", "Cefálica", null, now);
+
+        context.PrenatalVisitRecords.Add(prenatal);
+        context.SaveChanges();
+
+        context.PrenatalVisitRecords.Remove(prenatal);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => context.SaveChanges());
+        Assert.Equal(ImmutableRecordsInterceptor.DeletionBlockedMessage, ex.Message);
+    }
+
+    [Fact]
+    public void SaveChanges_DeveBloquearExclusaoDeLarcPlacementRecord_RN_004()
+    {
+        using var context = CreateDbContext();
+        var now = DateTimeOffset.UtcNow;
+        var larc = LarcPlacementRecord.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "diu_hormonal", "Mirena", "LOT123", DateOnly.FromDateTime(DateTime.UtcNow), 7.5m, null, now);
+
+        context.LarcPlacementRecords.Add(larc);
+        context.SaveChanges();
+
+        context.LarcPlacementRecords.Remove(larc);
 
         var ex = Assert.Throws<InvalidOperationException>(() => context.SaveChanges());
         Assert.Equal(ImmutableRecordsInterceptor.DeletionBlockedMessage, ex.Message);

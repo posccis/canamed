@@ -1316,47 +1316,11 @@ Implementação completa das 7 especificações administrativas aprovadas para a
 
 ---
 
-### [2026-11-12] Refatoração da Arquitetura Multiagente — Execução Concorrente & Model Router
-- **AÇÃO**: Refatoração e desacoplamento do ecossistema de inteligência autônoma do Cana Med:
-  1. Criação do `@database-engineer` (`flash`): ownership exclusivo sobre schemas PostgreSQL, EF Core 10 migrations e interceptors de imutabilidade (Lei 13.787 / CFM 1.821).
-  2. Criação do `@backend-implementer` (`flash`): ownership exclusivo sobre `Canamed.Domain` e `Canamed.Application` com Clean Architecture e TDD.
-  3. Criação do `@frontend-implementer` (`flash`): ownership exclusivo sobre componentes React 19, telas médicas/paciente e SVG interativo.
-  4. Criação do `@integration-engineer` (`flash`): definição de contratos DTO/OpenAPI, rotas de API, wire-up e merge seguro de branches.
-  5. Atualização do `@orquestrador` (`flash`): esteira de 12 passos, fluxo multiagente em 5 fases e despacho isolado em worktrees (`Workspace: "share"`).
-  6. Definição centralizada do Model Router (modelos `flash` para implementação rápida e `pro` para auditoria clínica, UI/UX e QA E2E).
-  7. Atualização do `.agents/AGENTS.md` e sincronização da governança no `GEMINI.md`.
-- **MOTIVO**: Eliminar gargalo de throughput do implementador único, viabilizar trabalho paralelo seguro sem colisões de código e padronizar contratos de API.
-- **LOCAIS AFETADOS**: `.agents/agents/database-engineer.md`, `.agents/agents/backend-implementer.md`, `.agents/agents/frontend-implementer.md`, `.agents/agents/integration-engineer.md`, `.agents/agents/orquestrador.md`, `.agents/agents/implementador.md`, `.agents/AGENTS.md`, `GEMINI.md`, `docs/CHANGELOG_AGENTE.md`.
-- **RESULTADO**: Arquitetura multiagente paralela e modular totalmente implantada e documentada.
-
----
-
-### [2026-11-12] Implementação do Stitch: Cana Med Mulher Mobile Login
-- **AÇÃO**: Integração fiel do design do Stitch (`projects/10903446353704381660` / `40f6632ec6254fcaab6d80525ac83e5c`) no Portal da Paciente (`PatientPortal.tsx`):
-  1. Header contextual com logo oficial Cana Med Mulher e badge de verificação da clínica.
-  2. Hero acolhedor com título *"Vamos cuidar de você?"*, subtítulo humanizado e selo de conformidade CFM & LGPD.
-  3. Dual Modality com Bento Cards interativos:
-     - **Card 1 (Agendar sem criar conta)**: Rápido (< 1 min), sem senha, avanço direto para etapas de agendamento ágil.
-     - **Card 2 (Quero criar minha conta)**: Acesso completo com histórico de consultas, Cartão da Gestante e login OTP.
-  4. Card de apoio humanizado com canal de atendimento WhatsApp da recepção.
-  5. Rodapé institucional com links de privacidade e conformidade.
-  6. Criação de testes unitários em Vitest validando a renderização e interatividade dos cards.
-- **MOTIVO**: Solicitação do usuário para integrar o design do projeto Stitch Mobile Login seguindo a nova arquitetura multiagente.
-- **LOCAIS AFETADOS**: `frontend/src/features/patient/PatientPortal.tsx`, `frontend/src/features/patient/PatientPortal.test.tsx`, `docs/CHANGELOG_AGENTE.md`.
-- **RESULTADO**: 165 testes do frontend aprovados (100% green) e 273 testes unitários do backend aprovados (100% green).
-
----
-
-### [2026-11-12] Mock Transparente de Confirmação em Desenvolvimento (Portal da Paciente)
-- **AÇÃO**: Configuração de fallback e aceitação automática de código de confirmação (OTP/2FA) em modo de desenvolvimento (`import.meta.env.DEV`):
-  1. `patientApi.requestOtp`: se a API estiver offline ou em erro durante dev, retorna resposta imediata de sucesso simulado com orientações.
-  2. `patientApi.verifyOtp`: em ambiente DEV, qualquer código informado (ou mesmo na ausência de resposta do backend) autentica com token de sessão mock e dados locais válidos.
-  3. `PatientPortal.tsx`: em submissão sem código preenchido em dev, aplica automaticamente o fallback `'123456'`, exibe aviso sutil `[DEV] Qualquer código de confirmação é aceito automaticamente.` e garante login imediato sem bloqueios.
-- **MOTIVO**: Solicitação direta do usuário: "Qualquer código de confirmação deve ser mock enquanto eu estiver desenvolvendo".
-- **LOCAIS AFETADOS**: `frontend/src/features/patient/patientApi.ts`, `frontend/src/features/patient/PatientPortal.tsx`, `docs/CHANGELOG_AGENTE.md`.
-- **RESULTADO**: Validação fluida em tempo de desenvolvimento sem depender de serviços externos de SMS/WhatsApp; 165 testes Vitest e 273 testes xUnit mantidos 100% aprovados.
-
-
+### [2026-11-29] Sincronização Integral com Fork `victorgomes-csi/canamed`, Arquitetura Multiagente & Mock OTP
+- **AÇÃO**: Sincronização da branch `main` (`origin/main`) com os 28 commits de `victorgomes-csi/canamed` (`fork/main`, `38717f2..63c4107` — incluindo SPEC-0035 PEP Ginecológico, Cartão da Gestante A4 de 6 páginas, Curvas Obstétricas, Vacinas/Sorologias editáveis e SPEC-0036 Área do Paciente Stitch Serene Bloom de 6 telas com Tailwind CSS), preservando a refatoração da Arquitetura Multiagente Paralela (`@database-engineer`, `@backend-implementer`, `@frontend-implementer`, `@integration-engineer`, Model Router Flash/Pro) e o fallback transparente de códigos de confirmação (OTP) em desenvolvimento (`import.meta.env.DEV`).
+- **MOTIVO**: Solicitação direta do usuário para verificar alterações no único fork existente (`victorgomes-csi/canamed`) e atualizar a `main` com a versão desse fork.
+- **LOCAIS AFETADOS**: Repositório completo (`backend/`, `frontend/`, `specs/`, `docs/`, `.agents/`, `GEMINI.md`).
+- **RESULTADO**: `main` atualizada com toda a evolução de `victorgomes-csi/canamed` + arquitetura multiagente e mock de confirmação em dev.
 
 
 

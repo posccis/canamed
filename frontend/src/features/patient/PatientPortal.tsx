@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calendar,
   User,
@@ -13,7 +13,6 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Info,
 } from 'lucide-react';
 import {
@@ -26,7 +25,61 @@ import {
 } from './patientApi';
 import { useToast } from '../layout/Toast';
 import { CanamedLogoCurta } from '../../shared/CanamedLogo';
+import { PreExamInstructionsModal } from './components/PreExamInstructionsModal';
 import './patient-portal.css';
+
+
+export interface CareTypeItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  duration: string;
+  icon: string;
+  requiresPreExamPreparation: boolean;
+}
+
+export const CARE_TYPES: CareTypeItem[] = [
+  {
+    id: 'primeira_consulta',
+    title: '1ª Consulta Ginecológica',
+    subtitle: 'Anamnese completa, avaliação clínica e preventivo anual',
+    duration: '45 min',
+    icon: '🩺',
+    requiresPreExamPreparation: false,
+  },
+  {
+    id: 'retorno',
+    title: 'Retorno de Exames',
+    subtitle: 'Reavaliação de exames solicitados e conduta médica',
+    duration: '20 min',
+    icon: '🔄',
+    requiresPreExamPreparation: false,
+  },
+  {
+    id: 'pre_natal',
+    title: 'Consulta Pré-Natal',
+    subtitle: 'Acompanhamento gestacional, curva fetal e vitalidade',
+    duration: '40 min',
+    icon: '🤰',
+    requiresPreExamPreparation: false,
+  },
+  {
+    id: 'preventivo',
+    title: 'Preventivo / Papanicolaou',
+    subtitle: 'Coleta oncótica cervical e exame especular detalhado',
+    duration: '30 min',
+    icon: '🔬',
+    requiresPreExamPreparation: true,
+  },
+  {
+    id: 'diu_larc',
+    title: 'Inserção / Revisão de DIU',
+    subtitle: 'Colocação ou acompanhamento ultrassonográfico de LARC',
+    duration: '40 min',
+    icon: '🌀',
+    requiresPreExamPreparation: true,
+  },
+];
 
 export type PatientPortalTab = 'home' | 'schedule' | 'appointments' | 'details' | 'profile';
 
@@ -75,6 +128,11 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
 
   // Schedule Flow State
   const [scheduleStep, setScheduleStep] = useState<1 | 2 | 3 | 4>(1);
+    // Atendimento GO e Preparo Pré-Exame (RN-014)
+  const [selectedCareType, setSelectedCareType] = useState<CareTypeItem | null>(() => CARE_TYPES[0]);
+  const [isPreExamModalOpen, setIsPreExamModalOpen] = useState(false);
+  const [preExamAcknowledged, setPreExamAcknowledged] = useState(false);
+  const [clinicalPreAnamnesis, setClinicalPreAnamnesis] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState<{ id: string; name: string; specialtyId: string; specialtyName?: string } | null>(null);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string>(() => {
     const today = new Date();
@@ -203,15 +261,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
     if (scheduleStep !== 3 || !selectedDoctor || !meta) return;
 
     setLoadingSlots(true);
-    const effectiveTypeId = selectedAppointmentTypeId || meta.appointmentTypes?.[0]?.id;
     patientApi
-      .getAvailableSlots(
-        meta.clinicId,
-        selectedDoctor.specialtyId,
-        selectedCalendarDate,
-        selectedDoctor.id,
-        effectiveTypeId
-      )
+      .getAvailableSlots(meta.clinicId, selectedDoctor.specialtyId, selectedCalendarDate, selectedDoctor.id)
       .then((slots) => {
         setAvailableSlots(slots);
       })
@@ -221,7 +272,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
       .finally(() => {
         setLoadingSlots(false);
       });
-  }, [scheduleStep, selectedDoctor, selectedCalendarDate, meta, selectedAppointmentTypeId]);
+  }, [scheduleStep, selectedDoctor, selectedCalendarDate, meta]);
 
   // Auth: Enviar código OTP
   const handleRequestOtp = async (e: React.FormEvent) => {
@@ -429,34 +480,9 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
 
   // Próxima consulta em destaque
   const nextAppointment = useMemo(() => {
-    return appointments
+      return appointments
       .filter((a) => a.status === 'agendado' || a.status === 'Agendado' || a.status === 'confirmado')
       .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())[0];
-  }, [appointments]);
-
-  // Modalidades de atendimento (com fallback clínico ginecológico)
-  const appointmentTypeOptions = useMemo(() => {
-    if (meta?.appointmentTypes && meta.appointmentTypes.length > 0) {
-      return meta.appointmentTypes;
-    }
-    return [
-      { id: 'type-rotina', name: 'Consulta Ginecológica de Rotina', durationMinutes: 30 },
-      { id: 'type-prenatal', name: 'Acompanhamento Pré-Natal', durationMinutes: 30 },
-      { id: 'type-preventivo', name: 'Exame Preventivo / Papanicolaou', durationMinutes: 30 },
-      { id: 'type-diu', name: 'Inserção / Avaliação de DIU', durationMinutes: 45 },
-      { id: 'type-retorno', name: 'Retorno de Consulta (CFM 30 dias)', durationMinutes: 20 },
-    ];
-  }, [meta]);
-
-  // Elegibilidade de retorno CFM 1.958/2010 (consulta realizada nos últimos 30 dias)
-  const isEligibleForCfmReturn = useMemo(() => {
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    return appointments.some((a) => {
-      const st = (a.status || '').toLowerCase();
-      if (st !== 'realizado' && st !== 'concluido' && st !== 'finalizado') return false;
-      const ts = new Date(a.startsAt).getTime();
-      return !isNaN(ts) && ts >= thirtyDaysAgo && ts <= Date.now() + 24 * 60 * 60 * 1000;
-    });
   }, [appointments]);
 
   // Lista de médicos combinados com especialidade
@@ -555,8 +581,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
             justifyContent: 'center',
             fontSize: '0.88rem',
             fontWeight: isSelected ? 700 : 500,
-            border: isSelected ? '2px solid #008080' : '1px solid transparent',
-            background: isSelected ? '#008080' : isUnavailable ? 'transparent' : '#ffffff',
+            border: isSelected ? '2px solid #852A91' : '1px solid transparent',
+            background: isSelected ? '#852A91' : isUnavailable ? 'transparent' : '#ffffff',
             color: isSelected ? '#ffffff' : isUnavailable ? '#CBD5E1' : '#1E293B',
             cursor: isUnavailable ? 'not-allowed' : 'pointer',
             transition: 'all 0.15s ease',
@@ -641,7 +667,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#CBD5E1' }} /> Indisponível
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#008080' }} /> Selecionado
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#852A91' }} /> Selecionado
           </div>
         </div>
       </div>
@@ -719,7 +745,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                   clinic.publicName
                 ) : (
                   <>
-                    CANA MED <span style={{ color: '#008080', fontWeight: 500 }}>Mulher</span>
+                    CANA MED <span style={{ color: '#852A91', fontWeight: 500 }}>Mulher</span>
                   </>
                 )}
               </span>
@@ -735,9 +761,9 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
               style={{
                 fontSize: '0.82rem',
                 fontWeight: 600,
-                color: '#008080',
-                background: '#E6FFFA',
-                border: '1px solid #B2F5EA',
+                color: '#852A91',
+                background: '#F7ECF8',
+                border: '1px solid #E9D5FF',
                 borderRadius: '20px',
                 padding: '0.35rem 0.85rem',
                 cursor: 'pointer',
@@ -757,7 +783,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
               borderRadius: '50%',
               background: '#F8FAFC',
               border: '1px solid #E2E8F0',
-              color: '#008080',
+              color: '#852A91',
               fontWeight: 700,
               fontSize: '0.88rem',
               display: 'flex',
@@ -771,7 +797,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
             {session ? (
               getInitials(session.patientName)
             ) : (
-              <User size={18} color="#008080" />
+              <User size={18} color="#852A91" />
             )}
           </button>
         </div>
@@ -782,267 +808,17 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
         {/* VIEW: HOME */}
         {currentView === 'home' && (
           <div style={{ padding: '1.25rem' }}>
-            {/* 1. Hero & Saudação Acolhedora */}
-            <div style={{ marginBottom: '1.25rem' }}>
-              {/* Badge Contexto de Clínica Oficial */}
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '20px',
-                  background: '#F0FDFA',
-                  border: '1px solid #CCFBF1',
-                  color: '#0F766E',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  marginBottom: '0.85rem',
-                }}
-              >
-                <Sparkles size={14} color="#008080" />
-                <span>
-                  Agendamento Oficial • {clinic?.publicName || (meta?.clinicName && meta.clinicName !== 'Cana Med' ? meta.clinicName : 'Saúde Especializada')}
-                </span>
-              </div>
-
-              {session ? (
-                <>
-                  <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1E293B', margin: '0 0 0.25rem' }}>
-                    Olá, {firstName}! 👋
-                  </h1>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748B' }}>
-                    Bem-vinda à sua área de saúde e agendamento digital.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#1E293B', margin: '0 0 0.4rem', letterSpacing: '-0.02em' }}>
-                    Vamos cuidar de você?
-                  </h1>
-                  <p style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: '#64748B', lineHeight: '1.45' }}>
-                    Escolha como deseja agendar sua consulta. Você pode continuar sem criar uma conta ou criar seu acesso para acompanhar seus atendimentos. Bem-vinda à sua área de saúde e agendamento digital.
-                  </p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#64748B', fontSize: '0.75rem' }}>
-                    <Info size={14} color="#008080" />
-                    <span>Ambiente Seguro Criptografado • Conformidade LGPD & CFM</span>
-                  </div>
-                </>
-              )}
+            {/* Saudação */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1E293B', margin: '0 0 0.25rem' }}>
+                Olá, {firstName}! 👋
+              </h1>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: '#64748B' }}>
+                Bem-vinda à sua área de saúde e agendamento digital.
+              </p>
             </div>
 
-            {/* 2. Dual Modality: Bento Cards Interativos (SPEC-0033 / Stitch Mobile Login) quando não autenticado */}
-            {!session && (
-              <section aria-label="Modalidades de agendamento" style={{ marginBottom: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {/* CARD 1: Consulta Avulsa / Sem Conta (Primário Rápido) */}
-                <article
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '1.25rem',
-                    border: '1.5px solid #008080',
-                    boxShadow: '0 4px 16px -2px rgba(0, 128, 128, 0.12)',
-                    position: 'relative',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        padding: '0.25rem 0.65rem',
-                        borderRadius: '20px',
-                        background: '#E6FFFA',
-                        color: '#008080',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                      }}
-                    >
-                      <Sparkles size={13} />
-                      Mais Rápido • Menos de 1 min
-                    </span>
-                    <div
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        background: '#F0FDFA',
-                        color: '#008080',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <CalendarPlus size={18} />
-                    </div>
-                  </div>
-
-                  <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#1E293B', margin: '0 0 0.35rem' }}>
-                    Agendar sem criar conta
-                  </h2>
-                  <p style={{ margin: '0 0 0.85rem', fontSize: '0.82rem', color: '#64748B', lineHeight: '1.4' }}>
-                    Quer marcar sua consulta rapidamente? Escolha a especialidade, data e horário sem precisar de login prévio.
-                  </p>
-
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    {[
-                      'Sem necessidade de login ou senha antecipada',
-                      'Preenchimento ágil apenas com dados essenciais',
-                      'Confirmação e preparo enviados pelo WhatsApp',
-                    ].map((benefit, idx) => (
-                      <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#334155' }}>
-                        <div
-                          style={{
-                            width: '18px',
-                            height: '18px',
-                            borderRadius: '50%',
-                            background: '#CCFBF1',
-                            color: '#0F766E',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Check size={12} strokeWidth={3} />
-                        </div>
-                        <span>{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('schedule', { resetSchedule: true })}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      background: 'linear-gradient(135deg, #008080 0%, #005F6A 100%)',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: '12px',
-                      padding: '0.75rem 1rem',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 12px rgba(0, 128, 128, 0.25)',
-                    }}
-                  >
-                    <span>Continuar sem conta</span>
-                    <ChevronRight size={18} />
-                  </button>
-                </article>
-
-                {/* CARD 2: Quero criar minha conta / Já sou paciente */}
-                <article
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '1.25rem',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 2px 8px -2px rgba(0,0,0,0.04)',
-                    position: 'relative',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        padding: '0.25rem 0.65rem',
-                        borderRadius: '20px',
-                        background: '#F1F5F9',
-                        color: '#475569',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      <User size={13} />
-                      Experiência Completa
-                    </span>
-                    <div
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        background: '#F8FAFC',
-                        color: '#005F6A',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Sparkles size={18} />
-                    </div>
-                  </div>
-
-                  <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#1E293B', margin: '0 0 0.35rem' }}>
-                    Quero criar minha conta
-                  </h2>
-                  <p style={{ margin: '0 0 0.85rem', fontSize: '0.82rem', color: '#64748B', lineHeight: '1.4' }}>
-                    Tenha acesso à sua área exclusiva para acompanhar histórico clínico, Cartão da Gestante e documentos.
-                  </p>
-
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    {[
-                      'Acompanhe o histórico completo de consultas',
-                      'Cartão da Gestante e pré-natal digital integrado',
-                      'Acesso instantâneo com código enviado por WhatsApp',
-                    ].map((benefit, idx) => (
-                      <li key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: '#334155' }}>
-                        <div
-                          style={{
-                            width: '18px',
-                            height: '18px',
-                            borderRadius: '50%',
-                            background: '#F1F5F9',
-                            color: '#005F6A',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <Check size={12} strokeWidth={3} />
-                        </div>
-                        <span>{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowAuthModal(true)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.5rem',
-                      background: '#F8FAFC',
-                      color: '#005F6A',
-                      border: '1.5px solid #CBD5E1',
-                      borderRadius: '12px',
-                      padding: '0.7rem 1rem',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span>Criar minha conta / Acessar</span>
-                  </button>
-                </article>
-              </section>
-            )}
-
-            {/* 3. Próximo Compromisso ou Empty State */}
+            {/* Próximo Compromisso ou Empty State */}
             <div style={{ marginBottom: '1.75rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                 <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#1E293B', margin: 0 }}>
@@ -1055,7 +831,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     style={{
                       border: 'none',
                       background: 'transparent',
-                      color: '#008080',
+                      color: '#852A91',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1074,7 +850,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     borderRadius: '16px',
                     padding: '1.25rem',
                     border: '1px solid #E2E8F0',
-                    borderLeft: '5px solid #008080',
+                    borderLeft: '5px solid #852A91',
                     boxShadow: '0 4px 12px -2px rgba(0,0,0,0.05)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
@@ -1084,8 +860,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                       <div
                         style={{
-                          background: '#E6FFFA',
-                          color: '#008080',
+                          background: '#F7ECF8',
+                          color: '#852A91',
                           padding: '0.5rem',
                           borderRadius: '10px',
                           display: 'flex',
@@ -1099,7 +875,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                         <p style={{ margin: 0, fontWeight: 700, fontSize: '0.95rem', color: '#1E293B' }}>
                           {formatDateTime(nextAppointment.startsAt).date}
                         </p>
-                        <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600, color: '#008080' }}>
+                        <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600, color: '#852A91' }}>
                           às {formatDateTime(nextAppointment.startsAt).time}
                         </p>
                       </div>
@@ -1188,7 +964,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.4rem',
-                      background: '#008080',
+                      background: '#852A91',
                       color: '#FFFFFF',
                       border: 'none',
                       borderRadius: '10px',
@@ -1206,8 +982,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
               )}
             </div>
 
-            {/* 4. Ações Rápidas */}
-            <div style={{ marginBottom: '1.5rem' }}>
+            {/* Ações Rápidas */}
+            <div>
               <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#1E293B', marginBottom: '0.85rem' }}>
                 Ações rápidas
               </h2>
@@ -1235,8 +1011,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       width: '42px',
                       height: '42px',
                       borderRadius: '50%',
-                      background: '#E6FFFA',
-                      color: '#008080',
+                      background: '#F7ECF8',
+                      color: '#852A91',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1271,8 +1047,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                         width: '42px',
                         height: '42px',
                         borderRadius: '50%',
-                        background: '#E6FFFA',
-                        color: '#008080',
+                        background: '#F7ECF8',
+                        color: '#852A91',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1308,8 +1084,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                         width: '42px',
                         height: '42px',
                         borderRadius: '50%',
-                        background: '#E6FFFA',
-                        color: '#008080',
+                        background: '#F7ECF8',
+                        color: '#852A91',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -1357,77 +1133,6 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                 </button>
               </div>
             </div>
-
-            {/* 5. Bloco de Apoio Humanizado & Contato WhatsApp */}
-            <div
-              style={{
-                background: '#F0FDFA',
-                borderRadius: '14px',
-                border: '1px solid #CCFBF1',
-                padding: '0.9rem 1rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.75rem',
-                marginBottom: '1.25rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    background: '#FFFFFF',
-                    color: '#008080',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Phone size={18} />
-                </div>
-                <div>
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: '0.88rem', color: '#134E4A' }}>
-                    Dúvidas com o agendamento?
-                  </p>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#0F766E' }}>
-                    Fale com a recepção da clínica pelo WhatsApp
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowContactModal(true)}
-                style={{
-                  background: '#008080',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '20px',
-                  padding: '0.4rem 0.85rem',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                Atendimento
-              </button>
-            </div>
-
-            {/* 6. Rodapé Institucional & Certificação CFM/LGPD */}
-            <footer style={{ textAlign: 'center', padding: '0.5rem 0 1rem', borderTop: '1px solid #F1F5F9' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', fontSize: '0.78rem', color: '#64748B', marginBottom: '0.5rem' }}>
-                <span style={{ cursor: 'pointer', textDecoration: 'underline' }}>Política de Privacidade</span>
-                <span>•</span>
-                <span style={{ cursor: 'pointer', textDecoration: 'underline' }}>Termos de Uso</span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.72rem', color: '#94A3B8', lineHeight: 1.4 }}>
-                Ambiente seguro e certificado para a Saúde da Mulher • Resoluções CFM &amp; LGPD.
-              </p>
-            </footer>
           </div>
         )}
 
@@ -1455,7 +1160,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                   left: 0,
                   width: `${((scheduleStep - 1) / 3) * 100}%`,
                   height: '2px',
-                  background: '#008080',
+                  background: '#852A91',
                   transform: 'translateY(-50%)',
                   zIndex: 0,
                   transition: 'width 0.25s ease',
@@ -1488,8 +1193,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                         width: '26px',
                         height: '26px',
                         borderRadius: '50%',
-                        border: isDone || isActive ? '2px solid #008080' : '2px solid #CBD5E1',
-                        background: isDone || isActive ? '#008080' : '#FFFFFF',
+                        border: isDone || isActive ? '2px solid #852A91' : '2px solid #CBD5E1',
+                        background: isDone || isActive ? '#852A91' : '#FFFFFF',
                         color: isDone || isActive ? '#FFFFFF' : '#94A3B8',
                         fontSize: '0.75rem',
                         fontWeight: 700,
@@ -1505,7 +1210,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       style={{
                         fontSize: '0.62rem',
                         fontWeight: isActive ? 700 : 500,
-                        color: isActive ? '#008080' : '#64748B',
+                        color: isActive ? '#852A91' : '#64748B',
                         textTransform: 'uppercase',
                         letterSpacing: '0.02em',
                         textAlign: 'center',
@@ -1523,75 +1228,140 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
               })}
             </div>
 
-            {/* Passo 1: Seleção de Profissional / Especialidade */}
+            {/* Passo 1: Seleção de Atendimento GO e Profissional */}
             {scheduleStep === 1 && (
               <div>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E293B', marginBottom: '0.35rem' }}>
+                {/* 1.1 Cards de Atendimento GO */}
+                <div style={{ marginBottom: '1.75rem' }}>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1E293B', marginBottom: '0.35rem' }}>
+                    Tipo de Atendimento GO
+                  </h2>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0 0 1rem' }}>
+                    Selecione o serviço ginecológico ou obstétrico desejado:
+                  </p>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
+                    {CARE_TYPES.map((care) => {
+                      const isSelected = selectedCareType?.id === care.id;
+                      return (
+                        <button
+                          key={care.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCareType(care);
+                            if (care.requiresPreExamPreparation) {
+                              setIsPreExamModalOpen(true);
+                              setPreExamAcknowledged(false);
+                            } else {
+                              setPreExamAcknowledged(true);
+                            }
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            padding: '1rem',
+                            background: isSelected ? '#F7ECF8' : '#FFFFFF',
+                            border: isSelected ? '2px solid #852A91' : '1px solid #E2E8F0',
+                            borderRadius: '14px',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                            <span style={{ fontSize: '1.5rem', lineHeight: 1 }} role="img" aria-label={care.title}>
+                              {care.icon}
+                            </span>
+                            <div>
+                              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.92rem', color: '#1E293B' }}>
+                                {care.title}
+                              </p>
+                              <p style={{ margin: '0.2rem 0 0.4rem', fontSize: '0.78rem', color: '#64748B', lineHeight: 1.3 }}>
+                                {care.subtitle}
+                              </p>
+                              <span
+                                style={{
+                                  display: 'inline-block',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 600,
+                                  color: '#6F217B',
+                                  background: '#F1F5F9',
+                                  padding: '0.15rem 0.5rem',
+                                  borderRadius: '6px',
+                                }}
+                              >
+                                {care.duration}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div
+                            style={{
+                              width: '20px',
+                              height: '20px',
+                              borderRadius: '50%',
+                              border: isSelected ? '2px solid #852A91' : '2px solid #CBD5E1',
+                              background: isSelected ? '#852A91' : 'transparent',
+                              color: '#FFFFFF',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {isSelected && <Check size={12} />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedCareType?.requiresPreExamPreparation && (
+                    <div
+                      style={{
+                        marginTop: '0.75rem',
+                        padding: '0.65rem 0.85rem',
+                        borderRadius: '8px',
+                        background: preExamAcknowledged ? '#F0FDF9' : '#FEF3C7',
+                        border: `1px solid ${preExamAcknowledged ? '#B77AD8' : '#F59E0B'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        fontSize: '0.8rem',
+                      }}
+                    >
+                      <span style={{ color: preExamAcknowledged ? '#6F217B' : '#92400E', fontWeight: 600 }}>
+                        {preExamAcknowledged
+                          ? '✓ Orientações de preparo pré-exame confirmadas'
+                          : '⚠️ Confirmação obrigatória de preparo pendente'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsPreExamModalOpen(true)}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#852A91',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          textDecoration: 'underline',
+                          fontSize: '0.8rem',
+                        }}
+                      >
+                        {preExamAcknowledged ? 'Rever' : 'Abrir orientações'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* 1.2 Profissional */}
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#1E293B', marginBottom: '0.35rem' }}>
                   {isRescheduling ? 'Reagendar: Novo Profissional?' : 'Com quem deseja passar?'}
-                </h2>
-                <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0 0 1.25rem' }}>
+                </h3>
+                <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0 0 1rem' }}>
                   Selecione o profissional de sua preferência para o atendimento:
                 </p>
-
-                {isEligibleForCfmReturn && (
-                  <div
-                    style={{
-                      background: '#E6FFFA',
-                      border: '1px solid #4DB6AC',
-                      borderRadius: '12px',
-                      padding: '0.85rem 1rem',
-                      marginBottom: '1rem',
-                      color: '#005F6A',
-                      fontSize: '0.84rem',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                    }}
-                  >
-                    <Sparkles size={18} style={{ flexShrink: 0, color: '#008080' }} />
-                    <span>
-                      Elegível para Retorno sem custo (CFM 1.958/2010) — você realizou consulta nos últimos 30 dias.
-                    </span>
-                  </div>
-                )}
-
-                <div style={{ marginBottom: '1.25rem' }}>
-                  <label
-                    htmlFor="step1-appt-type"
-                    style={{
-                      display: 'block',
-                      fontSize: '0.84rem',
-                      fontWeight: 700,
-                      color: '#1E293B',
-                      marginBottom: '0.4rem',
-                    }}
-                  >
-                    Modalidade / Tipo de Atendimento
-                  </label>
-                  <select
-                    id="step1-appt-type"
-                    value={selectedAppointmentTypeId || appointmentTypeOptions[0]?.id || ''}
-                    onChange={(e) => setSelectedAppointmentTypeId(e.target.value)}
-                    style={{
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      padding: '0.7rem 0.85rem',
-                      borderRadius: '12px',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      color: '#1E293B',
-                      background: '#FFFFFF',
-                    }}
-                  >
-                    {appointmentTypeOptions.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.durationMinutes} min)
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {doctorList.map((doc) => {
@@ -1606,8 +1376,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '1rem',
-                          background: isSelected ? '#E6FFFA' : '#FFFFFF',
-                          border: isSelected ? '2px solid #008080' : '1px solid #E2E8F0',
+                          background: isSelected ? '#F7ECF8' : '#FFFFFF',
+                          border: isSelected ? '2px solid #852A91' : '1px solid #E2E8F0',
                           borderRadius: '14px',
                           cursor: 'pointer',
                           textAlign: 'left',
@@ -1620,7 +1390,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                               width: '44px',
                               height: '44px',
                               borderRadius: '50%',
-                              background: isSelected ? '#008080' : '#F1F5F9',
+                              background: isSelected ? '#852A91' : '#F1F5F9',
                               color: isSelected ? '#FFFFFF' : '#64748B',
                               display: 'flex',
                               alignItems: 'center',
@@ -1642,8 +1412,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                             width: '22px',
                             height: '22px',
                             borderRadius: '50%',
-                            border: isSelected ? '2px solid #008080' : '2px solid #CBD5E1',
-                            background: isSelected ? '#008080' : 'transparent',
+                            border: isSelected ? '2px solid #852A91' : '2px solid #CBD5E1',
+                            background: isSelected ? '#852A91' : 'transparent',
                             color: '#FFFFFF',
                             display: 'flex',
                             alignItems: 'center',
@@ -1699,9 +1469,9 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                           onClick={() => setSelectedSlot(slot)}
                           style={{
                             padding: '0.85rem 0.5rem',
-                            border: isSelected ? '2px solid #008080' : '1px solid #E2E8F0',
+                            border: isSelected ? '2px solid #852A91' : '1px solid #E2E8F0',
                             borderRadius: '12px',
-                            background: isSelected ? '#008080' : '#FFFFFF',
+                            background: isSelected ? '#852A91' : '#FFFFFF',
                             color: isSelected ? '#FFFFFF' : '#1E293B',
                             fontWeight: 700,
                             fontSize: '0.9rem',
@@ -1755,8 +1525,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1rem' }}>
                     <div
                       style={{
-                        background: '#E6FFFA',
-                        color: '#008080',
+                        background: '#F7ECF8',
+                        color: '#852A91',
                         padding: '0.75rem',
                         borderRadius: '12px',
                       }}
@@ -1767,7 +1537,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#1E293B' }}>
                         {formatDateTime(selectedSlot?.startsAt).date} às {formatDateTime(selectedSlot?.startsAt).time}
                       </h3>
-                      <p style={{ margin: 0, fontSize: '0.85rem', color: '#008080', fontWeight: 600 }}>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: '#852A91', fontWeight: 600 }}>
                         {selectedDoctor?.specialtyName}
                       </p>
                     </div>
@@ -1910,25 +1680,41 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                   </div>
                 </div>
 
-                {/* Orientações Clínicas de Preparo Ginecológico */}
+                {/* Pré-Anamnese e Motivo do Atendimento */}
                 <div
                   style={{
-                    background: '#E6FFFA',
-                    border: '1px solid #4DB6AC',
-                    borderRadius: '12px',
-                    padding: '0.9rem 1rem',
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '16px',
+                    padding: '1.25rem',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                     marginBottom: '1rem',
-                    color: '#005F6A',
-                    fontSize: '0.82rem',
-                    lineHeight: 1.5,
                   }}
                 >
-                  <strong style={{ display: 'block', marginBottom: '0.3rem', color: '#008080' }}>
-                    Orientações Clínicas de Preparo
-                  </strong>
-                  <span>
-                    Para coleta de preventivo (Papanicolaou): evite relações sexuais, duchas ou cremes vaginais nas 48h anteriores e não esteja no período menstrual. Para inserção de DIU: traga exame Beta-hCG recente ou agende preferencialmente durante o fluxo menstrual.
-                  </span>
+                  <h3 style={{ margin: '0 0 0.35rem', fontSize: '0.98rem', fontWeight: 700, color: '#1E293B' }}>
+                    Motivo do Atendimento ou Sintomas (Opcional)
+                  </h3>
+                  <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0 0 0.85rem', lineHeight: 1.4 }}>
+                    Se desejar, informe sintomas ou observações que auxiliem na condução da consulta ginecológica:
+                  </p>
+                  <textarea
+                    placeholder="Ex: Rotina anual, dores no baixo ventre, atraso menstrual..."
+                    value={clinicalPreAnamnesis}
+                    onChange={(e) => setClinicalPreAnamnesis(e.target.value)}
+                    rows={3}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '0.88rem',
+                      color: '#1E293B',
+                      fontFamily: 'inherit',
+                      resize: 'vertical',
+                      outline: 'none',
+                    }}
+                  />
                 </div>
 
                 {/* Aviso da Política de 24h e 15 minutos */}
@@ -2012,7 +1798,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       (scheduleStep === 2 && !selectedCalendarDate) ||
                       (scheduleStep === 3 && !selectedSlot)
                         ? '#CBD5E1'
-                        : '#008080',
+                        : '#852A91',
                     color: '#FFFFFF',
                     fontSize: '0.88rem',
                     fontWeight: 700,
@@ -2022,7 +1808,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       (scheduleStep === 3 && !selectedSlot)
                         ? 'not-allowed'
                         : 'pointer',
-                    boxShadow: '0 4px 10px rgba(0, 128, 128, 0.2)',
+                    boxShadow: '0 4px 10px rgba(133, 42, 145, 0.2)',
                   }}
                 >
                   Continuar
@@ -2037,7 +1823,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     padding: '0.75rem',
                     border: 'none',
                     borderRadius: '12px',
-                    background: '#008080',
+                    background: '#852A91',
                     color: '#FFFFFF',
                     fontSize: '0.88rem',
                     fontWeight: 700,
@@ -2046,7 +1832,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.4rem',
-                    boxShadow: '0 4px 12px rgba(0, 128, 128, 0.25)',
+                    boxShadow: '0 4px 12px rgba(133, 42, 145, 0.25)',
                   }}
                 >
                   <Check size={18} />
@@ -2091,7 +1877,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                         borderRadius: '14px',
                         padding: '1rem',
                         border: '1px solid #E2E8F0',
-                        borderLeft: '4px solid #008080',
+                        borderLeft: '4px solid #852A91',
                         marginBottom: '0.75rem',
                         cursor: 'pointer',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -2259,7 +2045,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       type="button"
                       onClick={() => navigateTo('appointments')}
                       style={{
-                        background: '#008080',
+                        background: '#852A91',
                         color: '#FFFFFF',
                         border: 'none',
                         borderRadius: '8px',
@@ -2313,8 +2099,8 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                           width: '50px',
                           height: '50px',
                           borderRadius: '50%',
-                          background: '#E6FFFA',
-                          color: '#008080',
+                          background: '#F7ECF8',
+                          color: '#852A91',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -2374,10 +2160,10 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                           justifyContent: 'center',
                           gap: '0.5rem',
                           padding: '0.85rem',
-                          background: '#E6FFFA',
-                          border: '1px solid #B2F5EA',
+                          background: '#F7ECF8',
+                          border: '1px solid #E9D5FF',
                           borderRadius: '12px',
-                          color: '#008080',
+                          color: '#852A91',
                           fontWeight: 700,
                           fontSize: '0.9rem',
                           cursor: 'pointer',
@@ -2464,7 +2250,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     width: '64px',
                     height: '64px',
                     borderRadius: '50%',
-                    background: '#008080',
+                    background: '#852A91',
                     color: '#FFFFFF',
                     fontWeight: 700,
                     fontSize: '1.5rem',
@@ -2472,7 +2258,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginBottom: '0.65rem',
-                    boxShadow: '0 4px 12px rgba(0, 128, 128, 0.2)',
+                    boxShadow: '0 4px 12px rgba(133, 42, 145, 0.2)',
                   }}
                 >
                   {getInitials(session?.patientName)}
@@ -2656,7 +2442,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                 gap: '0.2rem',
                 flex: 1,
                 minWidth: 0,
-                color: isActive ? '#008080' : '#94A3B8',
+                color: isActive ? '#852A91' : '#94A3B8',
                 cursor: 'pointer',
                 transition: 'color 0.15s ease',
                 padding: '0.2rem 0',
@@ -2714,32 +2500,12 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#1E293B', margin: '0 0 0.5rem' }}>
               Consulta Agendada!
             </h2>
-            <p style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: 1.5, margin: '0 0 1rem' }}>
+            <p style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: 1.5, margin: '0 0 1.5rem' }}>
               Seu horário com <strong>{selectedDoctor?.name}</strong> está confirmado para{' '}
               <strong>
                 {formatDateTime(selectedSlot?.startsAt).date} às {formatDateTime(selectedSlot?.startsAt).time}
               </strong>.
             </p>
-            <div
-              style={{
-                background: '#E6FFFA',
-                border: '1px solid #4DB6AC',
-                borderRadius: '10px',
-                padding: '0.75rem',
-                marginBottom: '1.25rem',
-                color: '#005F6A',
-                fontSize: '0.78rem',
-                textAlign: 'left',
-                lineHeight: 1.45,
-              }}
-            >
-              <strong style={{ display: 'block', marginBottom: '0.2rem', color: '#008080' }}>
-                Orientações Clínicas de Preparo
-              </strong>
-              <span>
-                Para coleta de preventivo (Papanicolaou): evite relações sexuais, duchas ou cremes vaginais nas 48h anteriores e não esteja no período menstrual. Para inserção de DIU: traga exame Beta-hCG recente ou agende preferencialmente durante o fluxo menstrual.
-              </span>
-            </div>
 
             <button
               type="button"
@@ -2756,7 +2522,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                 padding: '0.85rem',
                 borderRadius: '12px',
                 border: 'none',
-                background: '#008080',
+                background: '#852A91',
                 color: '#FFFFFF',
                 fontSize: '0.9rem',
                 fontWeight: 700,
@@ -3041,7 +2807,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     padding: '0.8rem',
                     borderRadius: '10px',
                     border: 'none',
-                    background: '#008080',
+                    background: '#852A91',
                     color: '#FFFFFF',
                     fontWeight: 700,
                     fontSize: '0.88rem',
@@ -3078,23 +2844,6 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                       outline: 'none',
                     }}
                   />
-                  {import.meta.env.DEV && (
-                    <div
-                      style={{
-                        padding: '0.4rem 0.6rem',
-                        background: '#F0FDFA',
-                        border: '1px solid #CCFBF1',
-                        borderRadius: '6px',
-                        color: '#0F766E',
-                        fontSize: '0.72rem',
-                        fontWeight: 600,
-                        marginTop: '0.35rem',
-                        textAlign: 'center',
-                      }}
-                    >
-                      [DEV] Qualquer código de confirmação é aceito automaticamente.
-                    </div>
-                  )}
                 </div>
 
                 <button
@@ -3106,7 +2855,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                     padding: '0.8rem',
                     borderRadius: '10px',
                     border: 'none',
-                    background: '#008080',
+                    background: '#852A91',
                     color: '#FFFFFF',
                     fontWeight: 700,
                     fontSize: '0.88rem',
@@ -3119,7 +2868,7 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
                 <button
                   type="button"
                   onClick={() => setOtpSent(false)}
-                  style={{ border: 'none', background: 'transparent', color: '#008080', fontSize: '0.78rem', cursor: 'pointer' }}
+                  style={{ border: 'none', background: 'transparent', color: '#852A91', fontSize: '0.78rem', cursor: 'pointer' }}
                 >
                   Alterar telefone ou reenviar
                 </button>
@@ -3128,6 +2877,21 @@ export function PatientPortal({ initialTab = 'home', onTabChange, clinic, onLogo
           </div>
         </div>
       )}
+      {/* Modal de Instruções de Preparo Pré-Exame (RN-014) */}
+      <PreExamInstructionsModal
+        isOpen={isPreExamModalOpen}
+        careTypeId={selectedCareType?.id || ''}
+        careTitle={selectedCareType?.title || ''}
+        onConfirm={() => {
+          setPreExamAcknowledged(true);
+          setIsPreExamModalOpen(false);
+          addToast('Preparo pré-exame confirmado com sucesso!', 'success');
+        }}
+        onClose={() => {
+          setIsPreExamModalOpen(false);
+        }}
+      />
     </div>
   );
 }
+

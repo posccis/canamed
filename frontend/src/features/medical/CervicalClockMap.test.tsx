@@ -56,17 +56,30 @@ describe('CervicalClockMap Component', () => {
     expect(mockOnChange).toHaveBeenCalledWith([6]);
   });
 
-  it('utiliza paleta oficial Teal (#008080 / #005F6A) sem cores roxas legadas', () => {
-    const { container } = render(
+  it('suporta seleção de tipo de achado incluindo Schiller e emite callback onFindingsChange', () => {
+    const mockOnFindingsChange = vi.fn();
+    render(
       <CervicalClockMap
-        selectedHours={[3]}
+        selectedHours={[6]}
         findingType="acetobranco"
+        ztType="2"
         onChange={mockOnChange}
+        onFindingsChange={mockOnFindingsChange}
       />
     );
 
-    expect(container.innerHTML).not.toContain('#852A91');
-    expect(container.innerHTML).not.toContain('#481361');
-    expect(container.innerHTML).toContain('#005F6A');
+    const schillerBtn = screen.getByRole('button', { name: /schiller/i });
+    fireEvent.click(schillerBtn);
+
+    const sector7 = screen.getByTestId('cervical-hour-7');
+    fireEvent.click(sector7);
+
+    expect(mockOnFindingsChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finding: expect.stringMatching(/schiller/i),
+        hours: expect.arrayContaining([6, 7]),
+        transformationZone: '2',
+      })
+    );
   });
 });

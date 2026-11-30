@@ -59,7 +59,7 @@ Você consome o client de API tipado (`frontend/src/api/**`) gerenciado pelo `@i
 
 ## Diretrizes Mandatórias de Interface e Marca
 1. **Identidade Visual Oficial (GEMINI.md):**
-   - Usar estritamente a paleta oficial do Cana Med: Teal Primário (`#008080`), Petróleo Secundário (`#005F6A`), Menta Suave (`#66CDAA`) e tons de superfície limpos (`#F8FAFC`).
+   - Usar estritamente a paleta oficial do Cana Med Mulher: Roxo Primário (`#852A91`), Roxo Escuro Secundário (`#6F217B`), Magenta Acento (`#D83C91`), Lilás Suave (`#B77AD8`) e tons de superfície limpos (`#F7ECF8`, `#F7F8FA`).
    - Nunca inventar cores arbitrárias ou paletas discordantes.
 2. **Ergonomia Médica e Redução de Atrito:**
    - Cada componente deve priorizar visibilidade de status, clareza e rapidez de preenchimento.

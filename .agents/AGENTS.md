@@ -30,7 +30,7 @@ Este diretório (`.agents/`) define o ecossistema autônomo de inteligência art
 
 | Agente | Arquivo de Definição | Modelo Designado | Papel Principal | Insumos Obrigatórios |
 | :--- | :--- | :---: | :--- | :--- |
-| **`@cana-med-design-content-creator`** | [`agents/cana-med-design-content-creator.md`](./agents/cana-med-design-content-creator.md) | **`inherit`** | Estrategista de conteúdo e copywriting não técnico. Define narrativas, personas médicas/pacientes, roteiros slide a slide e seleção de ativos oficiais. | `GEMINI.md`, `docs/visao-produto.md`, `docs/identidade-visual.md`, `assets/brand/` (#008080 teal, #005F6A petróleo, #66CDAA menta). |
+| **`@cana-med-design-content-creator`** | [`agents/cana-med-design-content-creator.md`](./agents/cana-med-design-content-creator.md) | **`inherit`** | Estrategista de conteúdo e copywriting não técnico. Define narrativas, personas médicas/pacientes, roteiros slide a slide e seleção de ativos oficiais. | `GEMINI.md`, `docs/visao-produto.md`, `docs/identidade-visual.md`, `assets/brand/` (#852A91 roxo primário, #6F217B roxo escuro, #D83C91 magenta e #B77AD8 lilás). |
 | **`@cana-med-social-designer`**<br>*(alias: `@social-designer`)* | [`agents/cana-med-social-designer-agent.md`](./agents/cana-med-social-designer-agent.md) | **`inherit`** | Designer de execução visual. Opera as ferramentas do Canvas MCP no Canva, diagramando peças no formato Instagram (1080x1350 ou 1080x1920) com tipografia limpa. | Pacote de conteúdo do Content Creator, ferramentas Canva MCP, assets oficiais em `assets/brand/`. |
 
 ---

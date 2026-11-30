@@ -1,0 +1,72 @@
+- main [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - button "Voltar" [ref=e8] [cursor=pointer]
+        - generic [ref=e11]:
+          - img "CANA MED Mulher" [ref=e13]
+          - generic [ref=e21]: CANA MED Mulher
+      - generic [ref=e23]:
+        - button "Entrar" [ref=e24] [cursor=pointer]
+        - button "Perfil da Paciente" [ref=e25] [cursor=pointer]
+    - main [ref=e29]:
+      - generic [ref=e30]:
+        - generic [ref=e31]:
+          - generic [ref=e33]: Especialista
+          - generic [ref=e36]: Data
+          - generic [ref=e39]: Horário
+          - generic [ref=e42]:
+            - generic [ref=e43]: "4"
+            - generic [ref=e44]: Confirmação
+        - generic [ref=e145]:
+          - heading "Confirme os dados" [level=2] [ref=e146]
+          - paragraph [ref=e147]: "Revise as informações antes de finalizar seu agendamento:"
+          - generic [ref=e148]:
+            - generic [ref=e154]:
+              - heading "28/10/2026 às 10:00" [level=3] [ref=e155]
+              - paragraph [ref=e156]: Ginecologia Clínica
+            - separator [ref=e157]
+            - generic [ref=e158]:
+              - generic [ref=e159]:
+                - generic [ref=e160]: Profissional
+                - generic [ref=e161]: Dra. Helena Costa
+              - generic [ref=e162]:
+                - generic [ref=e163]: "Nome da Paciente:"
+                - textbox "Nome da Paciente:" [ref=e165]:
+                  - /placeholder: Informe seu nome completo
+              - generic [ref=e166]:
+                - generic [ref=e167]: Local
+                - generic [ref=e168]: Cana Med Mulher
+          - generic [ref=e169]:
+            - heading "Necessidades de Acessibilidade e Atendimento (Opcional)" [level=3] [ref=e170]
+            - paragraph [ref=e171]: Caso deseje, informe se possui alguma necessidade para que nossa equipe acolha seu atendimento com o devido cuidado.
+            - generic [ref=e172]:
+              - generic [ref=e173] [cursor=pointer]:
+                - checkbox "Pessoa idosa (60+)" [ref=e174]
+                - generic [ref=e175]: Pessoa idosa (60+)
+              - generic [ref=e176] [cursor=pointer]:
+                - checkbox "Pessoa com deficiência (PcD)" [ref=e177]
+                - generic [ref=e178]: Pessoa com deficiência (PcD)
+              - generic [ref=e179] [cursor=pointer]:
+                - checkbox "Pessoa autista (TEA)" [ref=e180]
+                - generic [ref=e181]: Pessoa autista (TEA)
+              - generic [ref=e182] [cursor=pointer]:
+                - checkbox "Nenhuma das opções" [ref=e183]
+                - generic [ref=e184]: Nenhuma das opções
+              - generic [ref=e185] [cursor=pointer]:
+                - checkbox "Prefiro não informar" [ref=e186]
+                - generic [ref=e187]: Prefiro não informar
+          - generic [ref=e188]:
+            - strong [ref=e189]: Orientações Clínicas de Preparo
+            - text: "Para coleta de preventivo (Papanicolaou): evite relações sexuais, duchas ou cremes vaginais nas 48h anteriores e não esteja no período menstrual. Para inserção de DIU: traga exame Beta-hCG recente ou agende preferencialmente durante o fluxo menstrual."
+          - generic [ref=e193]:
+            - text: Chegue com
+            - strong [ref=e194]: 15 minutos de antecedência
+            - text: . Em caso de imprevisto, você pode cancelar ou remarcar com até
+            - strong [ref=e195]: 24h de antecedência
+            - text: .
+        - generic [ref=e59]:
+          - button "Voltar" [ref=e134] [cursor=pointer]
+          - button "Confirmar Agendamento" [active] [ref=e196] [cursor=pointer]
+    - navigation [ref=e62]:
+      - button "Agendar" [ref=e63] [cursor=pointer]
