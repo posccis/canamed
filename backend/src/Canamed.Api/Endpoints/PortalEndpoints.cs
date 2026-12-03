@@ -298,9 +298,12 @@ public static class PortalEndpoints
     private static async Task<IResult> GetPortalMetaAsync(
         ICatalogRepository catalogRepository,
         Canamed.Infrastructure.Persistence.CanamedDbContext dbContext,
+        Canamed.Application.Tenancy.ITenantContextAccessor tenantAccessor,
         CancellationToken cancellationToken)
     {
-        var clinic = await dbContext.Clinics.FirstOrDefaultAsync(cancellationToken);
+        var clinic = tenantAccessor.Current is { } tenant
+            ? await dbContext.Clinics.FirstOrDefaultAsync(c => c.Id == tenant.ClinicId, cancellationToken)
+            : await dbContext.Clinics.FirstOrDefaultAsync(cancellationToken);
         if (clinic is null)
         {
             return Results.NotFound(new { message = "Nenhuma clínica cadastrada." });

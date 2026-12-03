@@ -15,7 +15,7 @@
 | **Imagem Base** | `debian-13-trixie-v20261116` |
 | **Disco Principal** | `/dev/sda1` — 10 GB Persistent Disk (`ext4`) |
 | **IP Interno (VPC)** | `10.128.0.2` |
-| **IP ExternoAtual** | `34.44.91.44` |
+| **IP ExternoAtual** | `34.66.49.106` |
 | **Network Tag** | `canamed-web` |
 
 ---

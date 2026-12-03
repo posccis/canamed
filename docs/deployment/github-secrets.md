@@ -6,7 +6,7 @@ Para que o workflow [`.github/workflows/ci-cd.yml`](../../.github/workflows/ci-c
 
 | Nome do Secret | Valor a Configurar | Descrição |
 | :--- | :--- | :--- |
-| **`VPS_HOST`** | `34.44.91.44` | Endereço IP externo (ou domínio) da instância `canamed-mulher-server` no Google Cloud. |
+| **`VPS_HOST`** | `34.66.49.106` | Endereço IP externo (ou domínio) da instância `canamed-mulher-server` no Google Cloud. |
 | **`VPS_USER`** | `victo` | Usuário Linux na VPS com permissão no grupo `docker` e posse de `/opt/canamed`. |
 | **`VPS_DEPLOY_PATH`** | `/opt/canamed` | Diretório exclusivo preparado na VPS para o Cana Med Mulher. |
 | **`VPS_SSH_KEY`** | *(Chave privada Ed25519 exclusiva gerada na VPS)* | Conteúdo integral do arquivo `/home/victo/.ssh/github_actions_canamed_ed25519` (incluindo as linhas `-----BEGIN OPENSSH PRIVATE KEY-----` e `-----END OPENSSH PRIVATE KEY-----`). |

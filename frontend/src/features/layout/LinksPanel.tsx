@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, Copy, Check, Globe } from 'lucide-react';
 import { patientApi, type PortalMetaResponse } from '../patient/patientApi';
-import { DEFAULT_CLINIC_SLUG, patientPaths } from '../../navigation/routes';
+import { patientPaths } from '../../navigation/routes';
+import { useOptionalTenant } from '../tenant/TenantContext';
 
 function slugify(value: string) {
   return value
@@ -29,7 +30,8 @@ export function LinksPanel() {
       .catch(() => setMeta(null));
   }, []);
 
-  const slug = meta?.clinicSlug?.trim() || slugify(meta?.clinicName ?? '') || DEFAULT_CLINIC_SLUG;
+  const tenant = useOptionalTenant();
+  const slug = meta?.clinicSlug?.trim() || tenant?.slug || slugify(meta?.clinicName ?? '');
   const paths = patientPaths(slug);
   const fullUrl = typeof window !== 'undefined' ? new URL(paths.base, window.location.origin).toString() : `https://canamed.com.br/p/${slug}`;
 

@@ -1,5 +1,6 @@
 using Canamed.Application.Abstractions;
 using Canamed.Application.Identity;
+using Canamed.Application.Tenancy;
 using Canamed.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http;
 
@@ -21,7 +22,9 @@ public sealed class SessionAuthenticationMiddleware(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context,
         IIdentityRepository identityRepository,
-        TimeProvider timeProvider)
+        ITenantContextAccessor tenantAccessor,
+        TimeProvider timeProvider,
+        ILogger<SessionAuthenticationMiddleware> logger)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -29,7 +32,8 @@ public sealed class SessionAuthenticationMiddleware(RequestDelegate next)
 
         if (!string.IsNullOrWhiteSpace(token))
         {
-            await ResolveSessionAsync(context, token, identityRepository, timeProvider).ConfigureAwait(false);
+            await ResolveSessionAsync(context, token, identityRepository, tenantAccessor, timeProvider, logger)
+                .ConfigureAwait(false);
         }
 
         await next(context).ConfigureAwait(false);
@@ -39,7 +43,9 @@ public sealed class SessionAuthenticationMiddleware(RequestDelegate next)
         HttpContext context,
         string token,
         IIdentityRepository identityRepository,
-        TimeProvider timeProvider)
+        ITenantContextAccessor tenantAccessor,
+        TimeProvider timeProvider,
+        ILogger<SessionAuthenticationMiddleware> logger)
     {
         var now = timeProvider.GetUtcNow();
         var session = await identityRepository
@@ -50,6 +56,18 @@ public sealed class SessionAuthenticationMiddleware(RequestDelegate next)
         {
             ClearCookie(context);
 
+            return;
+        }
+
+        if (tenantAccessor.Current is { } tenant && session.ClinicId != tenant.ClinicId)
+        {
+            logger.LogWarning(
+                "Sessão cross-tenant bloqueada: sessão {SessionId} (clínica {SessionClinicId}) no subdomínio {TenantSlug} ({TenantClinicId}).",
+                session.Id,
+                session.ClinicId,
+                tenant.Slug,
+                tenant.ClinicId);
+            ClearCookie(context);
             return;
         }
 

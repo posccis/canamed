@@ -31,6 +31,12 @@ describe('App', () => {
   beforeEach(() => {
     mocks.apiGet.mockReset();
     mocks.apiPost.mockReset();
+    mocks.apiGet.mockImplementation(async (path: string) => {
+      if (path === '/public/tenant/context') {
+        return { slug: 'clinica-piloto', displayName: 'Clínica Piloto' };
+      }
+      throw new ApiError(404, 'Not mocked');
+    });
   });
 
   it('exibe o Portal de Acesso Integrado na rota raiz com opções de Administração e Médico', async () => {
@@ -44,7 +50,12 @@ describe('App', () => {
   });
 
   it('exige login antes de mostrar funcionalidades administrativas em /app/dashboard', async () => {
-    mocks.apiGet.mockRejectedValue(new ApiError(401, 'Sessão expirada'));
+    mocks.apiGet.mockImplementation(async (path: string) => {
+      if (path === '/public/tenant/context') {
+        return { slug: 'clinica-piloto', displayName: 'Clínica Piloto' };
+      }
+      throw new ApiError(401, 'Sessão expirada');
+    });
 
     window.history.pushState({}, '', '/app/dashboard');
     render(<App />);
@@ -57,6 +68,9 @@ describe('App', () => {
 
   it('mostra o painel operacional quando a sessão está ativa', async () => {
     mocks.apiGet.mockImplementation(async (path: string) => {
+      if (path === '/public/tenant/context') {
+        return { slug: 'clinica-piloto', displayName: 'Clínica Piloto' };
+      }
       if (path === '/auth/session') {
         return {
           user: { id: 'usuario-1', name: 'Recepção Teste', email: 'recepcao@canamed.local' },

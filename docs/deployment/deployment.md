@@ -34,9 +34,9 @@ Por determinação arquitetural, **o GitHub Actions é o único responsável pel
 
 ## 2. Configuração de Domínio e Ativação de HTTPS (Let's Encrypt)
 
-Atualmente a instância responde pelo IP externo `34.44.91.44` em HTTP (`:80`), com toda a estrutura de TLS/Certbot já preparada em `/opt/canamed/nginx/`.
+Atualmente a instância responde pelo IP externo `34.66.49.106` em HTTP (`:80`), com toda a estrutura de TLS/Certbot já preparada em `/opt/canamed/nginx/`.
 
-Assim que o registro DNS `A` do domínio (ex.: `app.canamed.com.br`) estiver apontando para `34.44.91.44`:
+Assim que o registro DNS `A` do domínio (ex.: `app.canamed.com.br`) estiver apontando para `34.66.49.106`:
 
 1. Acesse a VPS via SSH:
    ```bash

@@ -100,6 +100,7 @@ Toda SPEC deve conter, no mínimo, as seções exigidas pelo `GEMINI.md`:
 | [0036](0036-spec-substituicao-integral-area-do-paciente-cana-med-mulher.md) | Substituição Integral da Área do Paciente: Cana Med Mulher Mobile & Web (Design System Serene Bloom) | Aprovada | 2026-10-28 |
 | [0037](0037-spec-diferenciais-larc-mapa-cervical-e-curvas.md) | Gestão de Dispositivos LARC, Mapa Cervical e Curvas Obstétricas (P2) | Rascunho (Backlog) | 2026-10-21 |
 | [0038](0038-spec-prevencao-oncologica-ginecologica-bethesda-birads.md) | Core de Ginecologia e Prevenção Oncológica: Bethesda e BI-RADS (P1) | Rascunho (Backlog) | 2026-10-21 |
+| [0039](0039-spec-ambiente-por-clinica-subdominio.md) | Ambiente Isolado por Clínica via Subdomínio e Bootstrap de Clínica Piloto | Aprovada | 2026-12-03 |
 | [UI-001](UI/SPEC-UI-001.md) | CANAMED UI/UX Design System | Implementada | 2026-10-01 |
 
 > A [SPEC-0026](0026-spec-jornada-digital-do-paciente-e-portais-dedicados.md) propõe, sobre o

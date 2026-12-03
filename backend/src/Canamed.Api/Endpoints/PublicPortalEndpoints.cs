@@ -123,9 +123,18 @@ public static class PublicPortalEndpoints
 
     private static async Task<IResult> GetClinicBySlugAsync(
         PublicPortalService service,
+        Canamed.Application.Tenancy.ITenantContextAccessor tenantAccessor,
         string slug,
         CancellationToken cancellationToken)
-        => Results.Ok(await service.GetClinicBySlugAsync(slug, cancellationToken).ConfigureAwait(false));
+    {
+        if (tenantAccessor.Current is { } tenant
+            && !string.Equals(slug.Trim(), tenant.Slug, StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.NotFound();
+        }
+
+        return Results.Ok(await service.GetClinicBySlugAsync(slug, cancellationToken).ConfigureAwait(false));
+    }
 
     private static async Task<IResult> ResolveCapabilityAsync(
         PublicPortalService service,

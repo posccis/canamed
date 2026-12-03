@@ -126,8 +126,5 @@ export function patientPaths(slug: string) {
   };
 }
 
-/** Endereço público padrão quando o slug ainda não é conhecido (fallback de desenvolvimento). */
-export const DEFAULT_CLINIC_SLUG = 'cana-med';
-
 /** Rota de exibição pública do painel de chamada (SPEC-0020). */
 export const LOBBY_TV_PATH = '/sala/tv';

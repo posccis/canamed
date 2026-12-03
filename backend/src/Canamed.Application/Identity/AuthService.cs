@@ -1,6 +1,7 @@
 using Canamed.Application.Abstractions;
 using Canamed.Application.Auditing;
 using Canamed.Application.Errors;
+using Canamed.Application.Tenancy;
 using Canamed.Domain.Auditing;
 using Canamed.Domain.Identity;
 
@@ -21,7 +22,8 @@ public sealed class AuthService(
     IAuditTrail auditTrail,
     IUnitOfWork unitOfWork,
     ICurrentActorAccessor actorAccessor,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ITenantContextAccessor? tenantAccessor = null)
 {
     /// <summary>F-001 — autentica por e-mail e senha, podendo exigir o segundo fator.</summary>
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -91,6 +93,33 @@ public sealed class AuthService(
         var memberships = await identityRepository
             .ListMembershipsByUserAsync(user.Id, cancellationToken)
             .ConfigureAwait(false);
+
+        if (tenantAccessor?.Current is { } tenant)
+        {
+            memberships = memberships.Where(m => m.ClinicId == tenant.ClinicId).ToList();
+
+            if (memberships.Count is 0)
+            {
+                await identityRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await auditTrail.RecordAsync(
+                    AuditEvent.Record(
+                        tenant.ClinicId,
+                        user.Id.ToString(),
+                        user.Name,
+                        "tenant-access-denied",
+                        AuditResources.Users,
+                        user.Id.ToString(),
+                        now,
+                        $"{{\"slug\":\"{tenant.Slug}\"}}"),
+                    cancellationToken).ConfigureAwait(false);
+
+                throw new CanamedException(
+                    ProblemKind.Forbidden,
+                    "Acesso negado",
+                    "Você não possui acesso ativo nesta clínica.",
+                    "tenant-access-denied");
+            }
+        }
 
         if (memberships.Count is 0)
         {
@@ -176,6 +205,32 @@ public sealed class AuthService(
         var memberships = await identityRepository
             .ListMembershipsByUserAsync(user.Id, cancellationToken)
             .ConfigureAwait(false);
+
+        if (tenantAccessor?.Current is { } mfaTenant)
+        {
+            memberships = memberships.Where(m => m.ClinicId == mfaTenant.ClinicId).ToList();
+
+            if (memberships.Count is 0)
+            {
+                await auditTrail.RecordAsync(
+                    AuditEvent.Record(
+                        mfaTenant.ClinicId,
+                        user.Id.ToString(),
+                        user.Name,
+                        "tenant-access-denied",
+                        AuditResources.Users,
+                        user.Id.ToString(),
+                        now,
+                        $"{{\"slug\":\"{mfaTenant.Slug}\"}}"),
+                    cancellationToken).ConfigureAwait(false);
+
+                throw new CanamedException(
+                    ProblemKind.Forbidden,
+                    "Acesso negado",
+                    "Você não possui acesso ativo nesta clínica.",
+                    "tenant-access-denied");
+            }
+        }
 
         if (memberships.Count is 0)
         {

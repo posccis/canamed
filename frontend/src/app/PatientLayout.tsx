@@ -1,6 +1,7 @@
 import { Outlet, useParams } from 'react-router-dom';
 
 import { ToastProvider } from '../features/layout/Toast';
+import { useOptionalTenant } from '../features/tenant/TenantContext';
 import { patientPaths } from '../navigation/routes';
 
 /**
@@ -8,7 +9,9 @@ import { patientPaths } from '../navigation/routes';
  * Não usa sidebar nem topbar do sistema interno (SPEC-0026 / RN-001).
  */
 export function PatientLayout() {
-  const { slug = 'cana-med' } = useParams<{ slug: string }>();
+  const tenant = useOptionalTenant();
+  const { slug: routeSlug } = useParams<{ slug: string }>();
+  const slug = routeSlug || tenant?.slug || '';
   const paths = patientPaths(slug);
 
   return (

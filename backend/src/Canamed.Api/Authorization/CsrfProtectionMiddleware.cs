@@ -1,4 +1,6 @@
+using Canamed.Application.Tenancy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Canamed.Api.Authorization;
 
@@ -7,7 +9,10 @@ namespace Canamed.Api.Authorization;
 /// <c>X-Canamed-Requested-With</c> — que um formulário HTML de outro site não consegue definir — e,
 /// quando o navegador envia <c>Origin</c>, ele precisa constar entre as origens permitidas.
 /// </summary>
-public sealed class CsrfProtectionMiddleware(RequestDelegate next, IConfiguration configuration)
+public sealed class CsrfProtectionMiddleware(
+    RequestDelegate next,
+    IConfiguration configuration,
+    IOptions<TenancyOptions> tenancyOptions)
 {
     /// <summary>Cabeçalho exigido nas requisições que alteram estado.</summary>
     public const string RequiredHeader = "X-Canamed-Requested-With";
@@ -54,7 +59,7 @@ public sealed class CsrfProtectionMiddleware(RequestDelegate next, IConfiguratio
         // Requisições de ferramentas (sem Origin) são aceitas; navegadores sempre enviam Origin em
         // requisições com método não seguro entre origens.
         return string.IsNullOrWhiteSpace(origin)
-            || allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase);
+            || SubdomainParser.IsOriginAllowed(origin, allowedOrigins, tenancyOptions.Value);
     }
 
     private static async Task WriteRejectionAsync(HttpContext context)

@@ -16,6 +16,9 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddScoped<Canamed.Application.Tenancy.TenantContextAccessor>();
+        services.AddScoped<Canamed.Application.Tenancy.ITenantContextAccessor>(
+            sp => sp.GetRequiredService<Canamed.Application.Tenancy.TenantContextAccessor>());
         services.AddScoped<AgendaService>();
         services.AddScoped<CatalogService>();
         services.AddScoped<ClinicOperationService>();

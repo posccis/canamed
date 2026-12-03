@@ -57,7 +57,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Canamed: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Pooling=true;Maximum Pool Size=25"
-      Canamed__Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-http://34.44.91.44,https://34.44.91.44}
+      Canamed__Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-http://34.66.49.106,https://34.66.49.106}
+      Canamed__Tenancy__BaseDomain: ${TENANCY_BASE_DOMAIN:-canamedsolutions.com}
+      Canamed__Tenancy__AllowLocalhostSubdomains: ${TENANCY_ALLOW_LOCALHOST_SUBDOMAINS:-true}
+      Canamed__Tenancy__EnforceApiSubdomain: "true"
       Canamed__Storage__BasePath: /app/storage
       Canamed__Security__KeyRingPath: /app/dataprotection-keys
       DOTNET_gcServer: "0"

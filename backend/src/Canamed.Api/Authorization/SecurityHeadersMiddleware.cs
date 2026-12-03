@@ -19,7 +19,12 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             // Rotas públicas com dado pessoal não devem ser indexadas nem armazenadas em cache
             // (SPEC-0026/13 — CA-013). O índice é por prefixo da superfície do paciente.
             var path = context.Request.Path;
-            if (path.StartsWithSegments("/p") || path.StartsWithSegments("/api/v1/public"))
+            if (path.StartsWithSegments("/p")
+                || path.StartsWithSegments("/api/v1/public")
+                || path.StartsWithSegments("/api/v1/portal")
+                || path.StartsWithSegments("/api/v1/kiosk")
+                || path.StartsWithSegments("/api/v1/tv-display")
+                || path.StartsWithSegments("/api/v1/auth"))
             {
                 headers["X-Robots-Tag"] = "noindex, nofollow";
                 headers["Cache-Control"] = "no-store";

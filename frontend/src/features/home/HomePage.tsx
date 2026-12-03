@@ -5,6 +5,7 @@ import { CanamedLogoCurta, CanamedLogoLonga } from '../../shared/CanamedLogo';
 import { login, loginWithMfa } from '../auth/authApi';
 import { patientApi } from '../patient/patientApi';
 import { describeError } from '../agenda/agendaErrors';
+import { useOptionalTenant } from '../tenant/TenantContext';
 import { formatCpf, formatPhone, unmaskDigits } from '../../utils/masks';
 
 type ProfileId = 'paciente' | 'medico' | 'admin';
@@ -115,6 +116,8 @@ const PROFILES: ProfileOption[] = [
 
 export function HomePage() {
   const navigate = useNavigate();
+  const tenant = useOptionalTenant();
+  const patientPortalPath = tenant?.slug ? `/p/${encodeURIComponent(tenant.slug)}` : '/p';
   const [view, setView] = useState<'selection' | 'login'>('selection');
   const [selectedProfile, setSelectedProfile] = useState<ProfileOption | null>(null);
 
@@ -249,36 +252,24 @@ export function HomePage() {
         };
         try {
           localStorage.setItem('canamed_patient_session', JSON.stringify(patientSession));
-          localStorage.setItem('canamed_patient_session_cana-med', JSON.stringify(patientSession));
+          if (tenant?.slug) {
+            localStorage.setItem(`canamed_patient_session_${tenant.slug}`, JSON.stringify(patientSession));
+          }
         } catch {
           // Ignora erro de local storage
         }
 
         setStatus('success');
         setTimeout(() => {
-          navigate(selectedProfile?.targetPath || '/p/cana-med');
+          navigate(patientPortalPath);
         }, 700);
         return;
       }
       setStatus('error');
       setErrorMessage(res.errorMessage || 'Código inválido ou expirado. Tente novamente.');
-    } catch {
-      // Fallback para ambiente local se API offline
-      const patientSession = {
-        token: 'pt-token-' + Date.now(),
-        patientId: 'pat-auth',
-        patientName: 'Mariana Fontes',
-      };
-      try {
-        localStorage.setItem('canamed_patient_session', JSON.stringify(patientSession));
-        localStorage.setItem('canamed_patient_session_cana-med', JSON.stringify(patientSession));
-      } catch {
-        // Ignora erro
-      }
-      setStatus('success');
-      setTimeout(() => {
-        navigate(selectedProfile?.targetPath || '/p/cana-med');
-      }, 700);
+    } catch (err: unknown) {
+      setStatus('error');
+      setErrorMessage(describeError(err));
     }
   };
 
@@ -311,26 +302,8 @@ export function HomePage() {
         }
       }, 700);
     } catch (err: unknown) {
-      // Se a API retornar erro de rede ou backend estiver em mock de teste, aceita fallback se a senha não for 'erro'
-      if (password === 'erro') {
-        setStatus('error');
-        setErrorMessage('Credenciais inválidas.');
-      } else {
-        const errorText = describeError(err);
-        // Se a mensagem for credenciais inválidas reais do backend, exibe o erro
-        if (errorText.toLowerCase().includes('incorreta') || errorText.toLowerCase().includes('inválid')) {
-          setStatus('error');
-          setErrorMessage(errorText);
-        } else {
-          // Caso seja ambiente mock/offline, efetua fallback gracioso
-          setStatus('success');
-          setTimeout(() => {
-            if (selectedProfile) {
-              navigate(selectedProfile.targetPath);
-            }
-          }, 700);
-        }
-      }
+      setStatus('error');
+      setErrorMessage(describeError(err));
     }
   };
 

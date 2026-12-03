@@ -29,7 +29,14 @@ import {
 } from './features/patient/pages/PatientPortalPages';
 import { PatientQueuePage } from './features/patient/pages/PatientQueuePage';
 import { PrivacyPortal } from './features/patient/PrivacyPortal';
-import { DEFAULT_CLINIC_SLUG, LOBBY_TV_PATH, STAFF_PATHS } from './navigation/routes';
+import { TenantBootGate } from './features/tenant/TenantBootGate';
+import { useTenant } from './features/tenant/TenantContext';
+import { LOBBY_TV_PATH, STAFF_PATHS } from './navigation/routes';
+
+function PatientRootRedirect() {
+  const { slug } = useTenant();
+  return <Navigate to={`/p/${encodeURIComponent(slug)}`} replace />;
+}
 
 function NotFound() {
   return (
@@ -51,21 +58,22 @@ function NotFound() {
  */
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
+    <TenantBootGate>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
 
-        {/* Sistema interno — recepção, gestão e administração */}
-        <Route path="/app/*" element={<StaffApp />} />
+          {/* Sistema interno — recepção, gestão e administração */}
+          <Route path="/app/*" element={<StaffApp />} />
 
-        {/* Superfície dedicada do profissional de saúde */}
-        <Route path="/medico/*" element={<DoctorApp />} />
+          {/* Superfície dedicada do profissional de saúde */}
+          <Route path="/medico/*" element={<DoctorApp />} />
 
-        {/* Exibição pública do saguão (TV) */}
-        <Route path={LOBBY_TV_PATH} element={<TvDisplay />} />
+          {/* Exibição pública do saguão (TV) */}
+          <Route path={LOBBY_TV_PATH} element={<TvDisplay />} />
 
-        {/* Superfície pública do paciente */}
-        <Route path="/p" element={<Navigate to={`/p/${DEFAULT_CLINIC_SLUG}`} replace />} />
+          {/* Superfície pública do paciente */}
+          <Route path="/p" element={<PatientRootRedirect />} />
         <Route path="/p/:slug" element={<PatientLayout />}>
           <Route index element={<PatientHomePage />} />
           <Route path="agendar" element={<PatientBookingPage />} />
@@ -99,5 +107,6 @@ export function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
+    </TenantBootGate>
   );
 }

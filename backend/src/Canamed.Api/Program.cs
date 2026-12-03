@@ -3,12 +3,16 @@ using Canamed.Api.Errors;
 using Canamed.Api.Health;
 using Canamed.Api.Configuration;
 using Canamed.Api.Authorization;
+using Canamed.Api.Tenancy;
 using Canamed.Application;
 using Canamed.Application.Configuration;
+using Canamed.Application.Tenancy;
 using Canamed.Infrastructure;
+using Canamed.Infrastructure.Bootstrap;
 using Canamed.Infrastructure.Development;
 using Canamed.Infrastructure.Health;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 
@@ -31,14 +35,25 @@ builder.Services.AddExceptionHandler<CanamedExceptionHandler>();
 builder.Services.AddOpenApi("v1");
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
-// CORS restrito com credenciais: a sessão viaja em cookie, então origem curinga é proibida (RN-016).
+builder.Services.Configure<TenancyOptions>(builder.Configuration.GetSection(TenancyOptions.SectionName));
+var tenancyOptions = builder.Configuration.GetSection(TenancyOptions.SectionName).Get<TenancyOptions>() ?? new TenancyOptions();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+    // Atrás do Nginx na rede interna Docker, limpa listas padrão para aceitar o proxy reverso do container.
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// CORS restrito com credenciais: a sessão viaja em cookie, então origem curinga é proibida (RN-016 / SPEC-0039).
 var allowedOrigins = (builder.Configuration["Canamed:Cors:AllowedOrigins"] ?? "http://localhost:5173")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
 builder.Services.AddCors(options => options.AddPolicy(
     "canamed-spa",
     policy => policy
-        .WithOrigins(allowedOrigins)
+        .SetIsOriginAllowed(origin => SubdomainParser.IsOriginAllowed(origin, allowedOrigins, tenancyOptions))
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials()));
@@ -97,12 +112,24 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (args.Contains("--bootstrap-clinic", StringComparer.OrdinalIgnoreCase))
+{
+    var exitCode = await ClinicBootstrapRunner.RunAsync(
+        app.Services,
+        app.Configuration,
+        app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Canamed.ClinicBootstrap"));
+    Environment.ExitCode = exitCode;
+    return;
+}
+
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors("canamed-spa");
 app.UseRateLimiter();
 app.UseMiddleware<CsrfProtectionMiddleware>();
+app.UseMiddleware<TenantContextMiddleware>();
 app.UseMiddleware<SessionAuthenticationMiddleware>();
 
 // Contrato canônico da API (RN-004), disponível apenas em desenvolvimento.
@@ -137,6 +164,7 @@ api.MapLarcEndpoints();
 api.MapNotificationEndpoints();
 api.MapPortalEndpoints();
 api.MapPublicPortalEndpoints();
+api.MapTenantEndpoints();
 api.MapKioskEndpoints();
 api.MapTvDisplayEndpoints();
 api.MapFinancialEndpoints();

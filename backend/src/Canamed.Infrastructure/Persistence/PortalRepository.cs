@@ -1,11 +1,14 @@
 using Canamed.Application.Portal;
+using Canamed.Application.Tenancy;
 using Canamed.Domain.Agenda;
 using Canamed.Domain.Portal;
 using Microsoft.EntityFrameworkCore;
 
 namespace Canamed.Infrastructure.Persistence;
 
-public sealed class PortalRepository(CanamedDbContext dbContext) : IPortalRepository
+public sealed class PortalRepository(
+    CanamedDbContext dbContext,
+    ITenantContextAccessor? tenantAccessor = null) : IPortalRepository
 {
     public async Task SaveOtpAsync(PatientOtpCode code, CancellationToken cancellationToken = default)
     {
@@ -87,6 +90,16 @@ public sealed class PortalRepository(CanamedDbContext dbContext) : IPortalReposi
     /// </summary>
     public async Task<Guid?> ResolveClinicIdAsync(Guid? preferred, CancellationToken cancellationToken = default)
     {
+        if (tenantAccessor?.Current is { } tenant)
+        {
+            if (preferred is { } requestedId && requestedId != Guid.Empty && requestedId != tenant.ClinicId)
+            {
+                return null;
+            }
+
+            return tenant.ClinicId;
+        }
+
         if (preferred is { } clinicId && clinicId != Guid.Empty)
         {
             return clinicId;

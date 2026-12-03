@@ -11,7 +11,7 @@ O arquivo `/opt/canamed/.env` reside exclusivamente na VPS com permissão `chmod
 | `POSTGRES_DB` | Sim | `canamed_prod` | Nome do banco de dados PostgreSQL de produção. |
 | `POSTGRES_USER` | Sim | `canamed_app` | Usuário dedicado da aplicação no PostgreSQL. |
 | `POSTGRES_PASSWORD` | Sim | *(256-bit hex aleatório)* | Senha criptograficamente forte gerada via `openssl rand -hex 32`. |
-| `CORS_ALLOWED_ORIGINS` | Sim | `http://34.44.91.44,https://34.44.91.44` | Lista separada por vírgulas das origens permitidas pela política CORS (`Canamed:Cors:AllowedOrigins`). Adicione o domínio definitivo quando configurado. |
+| `CORS_ALLOWED_ORIGINS` | Sim | `http://34.66.49.106,https://34.66.49.106` | Lista separada por vírgulas das origens permitidas pela política CORS (`Canamed:Cors:AllowedOrigins`). Adicione o domínio definitivo quando configurado. |
 | `BACKUP_RETENTION_DAYS` | Não | `14` | Dias de retenção local dos dumps do PostgreSQL em `/opt/canamed/backups`. |
 
 ---
