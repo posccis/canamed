@@ -88,27 +88,19 @@ export const PatientLayoutSerene: React.FC<PatientLayoutSereneProps> = ({
         className="hidden lg:flex fixed left-0 top-0 h-screen w-72 flex-col justify-between p-6 z-40 bg-white border-r border-slate-200 shadow-sm"
       >
         <div className="flex flex-col gap-6">
-          {/* Logo Brand / Identity */}
-          <div className="flex flex-col gap-1 px-1">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/assets/brand/canamed_logo-removebg-preview.png"
-                alt="Cana Med Mulher"
-                className="h-10 w-auto object-contain"
-                onError={(e) => {
-                  // Fallback se asset não carregar no ambiente de teste
-                  (e.currentTarget as HTMLElement).style.display = 'none';
-                }}
-              />
-              <div className="flex flex-col">
-                <span className="font-extrabold text-lg tracking-tight text-[#852A91]">
-                  Cana Med Mulher
-                </span>
-                <span className="text-xs text-slate-500 font-medium tracking-wide">
-                  Portal da Paciente
-                </span>
-              </div>
-            </div>
+          {/* Logo Brand / Identity (Ativo Oficial Cana Med Mulher) */}
+          <div className="flex flex-col gap-1 px-1 py-1">
+            <img
+              src="/assets/brand/canamed-mulher-logolonga.png"
+              alt="Cana Med Mulher"
+              className="h-10 w-auto object-contain max-w-[210px] self-start"
+              onError={(e) => {
+                (e.currentTarget as HTMLElement).style.display = 'none';
+              }}
+            />
+            <span className="text-[11px] text-slate-500 font-semibold tracking-wide">
+              Portal da Paciente
+            </span>
           </div>
 
           {/* Navigation Links */}
@@ -122,7 +114,7 @@ export const PatientLayoutSerene: React.FC<PatientLayoutSereneProps> = ({
                   onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-sm transition-all duration-150 text-left ${
                     isActive
-                      ? 'bg-[#F7ECF8] text-[#852A91] font-bold border-l-4 border-l-[#852A91] rounded-r-xl shadow-xs'
+                      ? 'bg-[#F7ECF8] text-[#852A91] font-bold rounded-xl shadow-xs'
                       : 'text-[#64748B] hover:text-[#1E293B] hover:bg-slate-50 font-medium rounded-xl'
                   }`}
                 >
@@ -154,6 +146,16 @@ export const PatientLayoutSerene: React.FC<PatientLayoutSereneProps> = ({
 
         {/* Desktop Footer: Patient Snapshot & Logout */}
         <div className="flex flex-col gap-3 border-t border-slate-200 pt-4">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-[#F7ECF8] flex items-center justify-center text-[#852A91] shrink-0">
+              <span className="material-symbols-outlined text-[18px]">support_agent</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-[#1E293B] truncate">Canal Obstétrico 24h</p>
+              <p className="text-[11px] font-semibold text-[#852A91]">Tele-orientação ativa</p>
+            </div>
+          </div>
+
           <div className="flex items-center gap-3 px-2 py-2 rounded-xl bg-slate-50">
             <div className="w-10 h-10 rounded-full bg-[#F7ECF8] flex items-center justify-center font-bold text-sm text-[#852A91] border border-[#B77AD8]/30 shrink-0">
               {patientName.charAt(0)}
@@ -228,9 +230,7 @@ export const PatientLayoutSerene: React.FC<PatientLayoutSereneProps> = ({
               href={emergencyPhone}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#852A91] hover:bg-[#6F217B] text-white text-xs font-bold shadow-xs hover:shadow-sm active:scale-95 transition-all"
             >
-              <span className="material-symbols-outlined text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                emergency
-              </span>
+              <span className="material-symbols-outlined text-[18px]">emergency</span>
               <span>Plantão de Emergência</span>
             </a>
           </div>

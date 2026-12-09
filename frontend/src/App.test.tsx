@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -119,5 +119,17 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: /^Dashboard$/ })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 1, name: 'Painel Operacional' })).toBeInTheDocument();
     expect(screen.getByText(/Clínica Teste/)).toBeInTheDocument();
+  });
+
+  it('exibe os 3 botões de ação da paciente após clicar em Sou paciente', async () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+
+    const patientBtn = await screen.findByRole('button', { name: /Sou paciente/i });
+    fireEvent.click(patientBtn);
+
+    expect(screen.getByRole('button', { name: /Realizar login/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Marcar consulta avulsa/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Realizar Cadastro Completo/i })).toBeInTheDocument();
   });
 });

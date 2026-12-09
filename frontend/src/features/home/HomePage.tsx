@@ -129,6 +129,7 @@ export function HomePage() {
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   // Patient OTP State (sem senha: celular + cpf + código)
+  const [patientAction, setPatientAction] = useState<'menu' | 'login'>('menu');
   const [patientPhone, setPatientPhone] = useState('');
   const [patientCpf, setPatientCpf] = useState('');
   const [patientOtpCode, setPatientOtpCode] = useState('');
@@ -144,6 +145,7 @@ export function HomePage() {
     setErrorMessage('');
     setIdentifier('');
     setPassword('');
+    setPatientAction('menu');
     setPatientPhone('');
     setPatientCpf('');
     setPatientOtpCode('');
@@ -157,6 +159,12 @@ export function HomePage() {
     if (patientOtpSent) {
       setPatientOtpSent(false);
       setPatientOtpCode('');
+      setStatus('idle');
+      setErrorMessage('');
+      return;
+    }
+    if (selectedProfile?.id === 'paciente' && patientAction === 'login') {
+      setPatientAction('menu');
       setStatus('idle');
       setErrorMessage('');
       return;
@@ -782,7 +790,9 @@ export function HomePage() {
                       {challengeId
                         ? 'Digite o código de verificação em duas etapas'
                         : selectedProfile.id === 'paciente'
-                        ? patientOtpSent
+                        ? patientAction === 'menu'
+                          ? 'Escolha como deseja continuar'
+                          : patientOtpSent
                           ? 'Insira o código de confirmação recebido por SMS'
                           : 'Acesso sem senha via celular e CPF'
                         : 'Insira suas credenciais para continuar'}
@@ -910,7 +920,79 @@ export function HomePage() {
                     </button>
                   </form>
                 ) : selectedProfile.id === 'paciente' ? (
-                  /* FLUXO DO PACIENTE (SEM SENHA: CELULAR + CPF + CÓDIGO SMS) */
+                  patientAction === 'menu' ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setPatientAction('login')}
+                        style={{
+                          width: '100%',
+                          padding: '1rem 1.25rem',
+                          borderRadius: '0.875rem',
+                          border: '1px solid #852A91',
+                          backgroundColor: '#852A91',
+                          color: '#FFFFFF',
+                          fontSize: '0.95rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          boxShadow: '0 4px 12px rgba(133, 42, 145, 0.2)',
+                        }}
+                      >
+                        <span>Realizar login</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate(`${patientPortalPath}/agendar-avulso`)}
+                        style={{
+                          width: '100%',
+                          padding: '1rem 1.25rem',
+                          borderRadius: '0.875rem',
+                          border: '1.5px solid #E2E8F0',
+                          backgroundColor: '#FFFFFF',
+                          color: '#1E293B',
+                          fontSize: '0.95rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span>Marcar consulta avulsa</span>
+                        <span aria-hidden="true" style={{ color: '#852A91' }}>→</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => navigate(`${patientPortalPath}/cadastro-avancado`)}
+                        style={{
+                          width: '100%',
+                          padding: '1rem 1.25rem',
+                          borderRadius: '0.875rem',
+                          border: '1.5px solid #B77AD8',
+                          backgroundColor: '#F7ECF8',
+                          color: '#6F217B',
+                          fontSize: '0.95rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span>Realizar Cadastro Completo</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  ) : /* FLUXO DO PACIENTE (SEM SENHA: CELULAR + CPF + CÓDIGO SMS) */
                   !patientOtpSent ? (
                     <form onSubmit={handlePatientRequestOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       {/* Alerta de Erro */}

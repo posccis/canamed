@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { patientPaths } from '../../../navigation/routes';
 import { type SereneNavTab } from '../components/PatientLayoutSerene';
@@ -7,6 +7,10 @@ import { PublicEntryLanding } from './PublicEntryLanding';
 import { WalkInBookingPage } from './WalkInBookingPage';
 import { GuestBookingFormPage } from './GuestBookingFormPage';
 import { AdvancedRegistrationPage } from './AdvancedRegistrationPage';
+import {
+  PresentialAppointmentConfirmationPage,
+  type PresentialConfirmationData,
+} from './PresentialAppointmentConfirmationPage';
 import { PatientDashboardPage } from './PatientDashboardPage';
 import { DigitalPrenatalCardPage } from './DigitalPrenatalCardPage';
 import { PatientLayoutSerene } from '../components/PatientLayoutSerene';
@@ -74,9 +78,39 @@ export function PatientGuestBookingPage() {
 
   return (
     <GuestBookingFormPage
-      onBack={() => navigate(paths.agendarAvulso)}
-      onSuccess={() => navigate(paths.dashboard)}
+      onBack={() => navigate('/')}
+      onSuccess={(res) =>
+        navigate(`${paths.base}/confirmacao-presencial`, {
+          state: {
+            doctorName: res.doctorName,
+            startsAt: res.startsAt,
+          } satisfies PresentialConfirmationData,
+        })
+      }
       onNavigateTab={handleNavigateTab}
+    />
+  );
+}
+
+/**
+ * Tela de Confirmação de Agendamento Presencial (/p/:slug/confirmacao-presencial)
+ */
+export function PatientPresentialConfirmationPage() {
+  const { slug = 'cana-med' } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const clinicState = useClinicBySlug(slug);
+  const stateData = (location.state as PresentialConfirmationData | null) ?? undefined;
+
+  return (
+    <PresentialAppointmentConfirmationPage
+      data={{
+        ...stateData,
+        clinicName:
+          stateData?.clinicName ??
+          (clinicState.status === 'ready' ? clinicState.clinic.name : undefined),
+      }}
+      onBackHome={() => navigate('/')}
     />
   );
 }
@@ -100,7 +134,7 @@ export function PatientAdvancedRegistrationPage() {
 
   return (
     <AdvancedRegistrationPage
-      onBack={() => navigate(paths.base)}
+      onBack={() => navigate('/')}
       onSubmit={() => navigate(paths.dashboard)}
       onNavigateTab={handleNavigateTab}
     />

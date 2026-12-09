@@ -10,7 +10,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:5080',
-        changeOrigin: true,
+        changeOrigin: false,
+        xfwd: true,
       },
     },
   },

@@ -2,6 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Reset escopado para superfícies Serene Bloom (preflight: false no tailwind.config.js).
+   Uso de :where() mantém especificidade baixa para que utilitários Tailwind sempre vençam. */
+:where(.serene-page),
+:where(.serene-page) *,
+:where(.serene-page) *::before,
+:where(.serene-page) *::after {
+  box-sizing: border-box;
+}
+
+:where(.serene-page) {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: #F7F8FA;
+  color: #1E293B;
+}
+
+:where(.serene-page) button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 0 solid transparent;
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+:where(.serene-page) a {
+  text-decoration: none;
+  color: inherit;
+}
+
+:where(.serene-page) h1,
+:where(.serene-page) h2,
+:where(.serene-page) h3,
+:where(.serene-page) h4,
+:where(.serene-page) p {
+  margin: 0;
+}
+
+:where(.serene-page) input,
+:where(.serene-page) select,
+:where(.serene-page) textarea {
+  font-family: inherit;
+}
+
 /* Material Symbols Outlined Icon Font */
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';

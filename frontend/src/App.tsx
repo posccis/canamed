@@ -24,6 +24,7 @@ import {
   PatientWalkInBookingPage,
   PatientGuestBookingPage,
   PatientAdvancedRegistrationPage,
+  PatientPresentialConfirmationPage,
   PatientDashboardRoute,
   PatientPrenatalCardRoute,
 } from './features/patient/pages/PatientPortalPages';
@@ -80,6 +81,7 @@ export function App() {
           <Route path="agendar-avulso" element={<PatientWalkInBookingPage />} />
           <Route path="cadastro-rapido" element={<PatientGuestBookingPage />} />
           <Route path="cadastro-avancado" element={<PatientAdvancedRegistrationPage />} />
+          <Route path="confirmacao-presencial" element={<PatientPresentialConfirmationPage />} />
           <Route path="dashboard" element={<PatientDashboardRoute />} />
           <Route path="cartao-gestante" element={<PatientPrenatalCardRoute />} />
           <Route path="agendar/profissional/:professionalSlug" element={<PatientBookingPage />} />

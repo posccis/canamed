@@ -36,6 +36,11 @@ describe('AdvancedRegistrationPage Component (Tela 4 - SPEC-0036 / Stitch)', () 
     // Botões
     expect(screen.getByRole('button', { name: /Concluir Cadastro/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Salvar rascunho/i })).toBeInTheDocument();
+
+    // Elementos Web Stitch (DUM + Coluna lateral de apoio)
+    expect(screen.getByLabelText(/Data da Última Menstruação \(DUM\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Por que o cadastro avançado\?/i })).toBeInTheDocument();
+    expect(screen.getByText(/Falar com Enfermeira Obstétrica/i)).toBeInTheDocument();
   });
 
   it('permite selecionar exclusivamente um dos 8 chips de tipo sanguíneo', () => {

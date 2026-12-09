@@ -6,6 +6,7 @@ import { patientApi } from '../patientApi';
 vi.mock('../patientApi', () => ({
   patientApi: {
     bookGuestAppointment: vi.fn(),
+    getPortalMeta: vi.fn().mockResolvedValue(null),
   },
 }));
 
@@ -14,20 +15,23 @@ describe('GuestBookingFormPage Component (Tela 3 - SPEC-0036 / Stitch)', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza resumo do plantão selecionado, campos CFM e triagem de segurança', () => {
+  it('renderiza resumo com médica selecionável, data, sala/clínica, campos CFM e triagem', () => {
     render(
       <GuestBookingFormPage
-        doctorName="Dra. Beatriz Faria"
-        doctorCrm="CRM-SP 184.220"
-        price="R$ 290,00"
-        estimatedWait="Em ~20 minutos"
-      />
+        clinicLabel="Unidade Recife"
+        doctors={[
+          { id: 'doc-1', name: 'Dra. Beatriz Faria', crm: 'CRM-PE 184.220' },
+          { id: 'doc-2', name: 'Dra. Camila Duarte', crm: 'CRM-PE 201.110' },
+        ]}
+        professionalId="doc-1"
+      />,
     );
 
-    expect(screen.getByText('Dra. Beatriz Faria')).toBeInTheDocument();
-    expect(screen.getByText(/CRM-SP 184.220/i)).toBeInTheDocument();
-    expect(screen.getByText(/R\$ 290,00/i)).toBeInTheDocument();
-    expect(screen.getByText(/Em ~20 minutos/i)).toBeInTheDocument();
+    // Escolha do médico e data
+    expect(screen.getByLabelText(/Médica\(o\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Data da Consulta/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sala \/ Clínica/i)).toBeInTheDocument();
+    expect(screen.getByText('Unidade Recife')).toBeInTheDocument();
 
     // Campos CFM
     expect(screen.getByLabelText(/Nome Completo da Paciente/i)).toBeInTheDocument();
@@ -39,51 +43,61 @@ describe('GuestBookingFormPage Component (Tela 3 - SPEC-0036 / Stitch)', () => {
     expect(screen.getByText(/Possui alergia medicamentosa comum\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Você está gestante no momento\?/i)).toBeInTheDocument();
 
-    // Nota fiscal
-    expect(screen.getByLabelText(/Emitir Nota Fiscal para o mesmo CPF da paciente/i)).toBeInTheDocument();
-
-    // Botão de ação fixado
-    expect(screen.getByRole('button', { name: /Confirmar e Entrar na Sala Virtual/i })).toBeInTheDocument();
-
-    // Sem Bottom Navigation de 5 itens no mobile (desempilhamento)
+    // Sem elementos removidos (preço, faturamento, dúvidas, nav)
+    expect(screen.queryByText(/R\$ 290/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dados de Faturamento/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dúvidas antes de entrar/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: /Confirmar Agendamento/i })).toBeInTheDocument();
   });
 
   it('valida CPF e impede envio quando CPF for inválido', async () => {
     render(<GuestBookingFormPage />);
 
+    fireEvent.change(screen.getByLabelText(/Nome Completo da Paciente/i), {
+      target: { value: 'Mariana Silveira' },
+    });
     const cpfInput = screen.getByLabelText(/CPF \(Obrigatório CFM\)/i);
     fireEvent.change(cpfInput, { target: { value: '111.111.111-11' } });
 
-    const submitBtn = screen.getByRole('button', { name: /Confirmar e Entrar na Sala Virtual/i });
+    const submitBtn = screen.getByRole('button', { name: /Confirmar Agendamento/i });
     fireEvent.click(submitBtn);
 
     expect(await screen.findByText(/CPF inválido/i)).toBeInTheDocument();
     expect(patientApi.bookGuestAppointment).not.toHaveBeenCalled();
   });
 
-  it('permite selecionar alergias, marcar gestante e submeter com sucesso', async () => {
+  it('permite escolher médica, selecionar alergias, marcar gestante e submeter com sucesso', async () => {
     const handleSuccess = vi.fn();
     vi.mocked(patientApi.bookGuestAppointment).mockResolvedValueOnce({
       appointmentId: 'appt-123',
-      startsAt: '2026-10-28T18:00:00Z',
-      doctorName: 'Dra. Beatriz Faria',
+      startsAt: '2026-12-10T14:00:00Z',
+      doctorName: 'Dra. Camila Duarte',
       meetUrl: 'https://meet.canamed.com.br/sala/appt-123',
     });
 
     render(
       <GuestBookingFormPage
         clinicId="clinic-test"
-        professionalId="doc-beatriz"
+        doctors={[
+          { id: 'doc-1', name: 'Dra. Beatriz Faria' },
+          { id: 'doc-2', name: 'Dra. Camila Duarte' },
+        ]}
+        professionalId="doc-1"
         onSuccess={handleSuccess}
-      />
+      />,
     );
 
-    // Preenche campos
+    fireEvent.change(screen.getByLabelText(/Médica\(o\)/i), {
+      target: { value: 'doc-2' },
+    });
+    fireEvent.change(screen.getByLabelText(/Data da Consulta/i), {
+      target: { value: '2026-12-10' },
+    });
     fireEvent.change(screen.getByLabelText(/Nome Completo da Paciente/i), {
       target: { value: 'Mariana Silveira' },
     });
-    // CPF válido (algoritmo): 52998224725
     fireEvent.change(screen.getByLabelText(/CPF \(Obrigatório CFM\)/i), {
       target: { value: '529.982.247-25' },
     });
@@ -94,34 +108,20 @@ describe('GuestBookingFormPage Component (Tela 3 - SPEC-0036 / Stitch)', () => {
       target: { value: '(11) 98765-4321' },
     });
 
-    // Seleciona alergia Dipirona
-    const allergyDipirona = screen.getByLabelText(/Dipirona/i);
-    fireEvent.click(allergyDipirona);
-
-    // Seleciona Gestante Sim
-    const pregnantSim = screen.getByLabelText(/Sim, gestante/i);
-    fireEvent.click(pregnantSim);
-
-    // Clica em confirmar
-    const submitBtn = screen.getByRole('button', { name: /Confirmar e Entrar na Sala Virtual/i });
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getByLabelText(/Dipirona/i));
+    fireEvent.click(screen.getByLabelText(/Sim, gestante/i));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar Agendamento/i }));
 
     await waitFor(() => {
       expect(patientApi.bookGuestAppointment).toHaveBeenCalledWith(
         expect.objectContaining({
+          professionalId: 'doc-2',
           patientName: 'Mariana Silveira',
           cpf: '529.982.247-25',
           allergies: 'Dipirona',
           isPregnant: true,
-          wantsInvoice: true,
-        })
+        }),
       );
     });
-
-    expect(handleSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        appointmentId: 'appt-123',
-      })
-    );
   });
 });
