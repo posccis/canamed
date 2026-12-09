@@ -77,10 +77,16 @@ export async function apiPost<T>(path: string, body?: unknown, signal?: AbortSig
 }
 
 /** Executa um POST com multipart/form-data na API do CANAMED (para upload de exames e laudos). */
-export async function apiPostForm<T>(path: string, formData: FormData, signal?: AbortSignal): Promise<T> {
+export async function apiPostForm<T>(
+  path: string,
+  formData: FormData,
+  signal?: AbortSignal,
+  customHeaders?: Record<string, string>,
+): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'X-Canamed-Requested-With': 'canamed-spa',
+    ...customHeaders,
   };
 
   const response = await fetch(`${baseUrl}${path}`, {

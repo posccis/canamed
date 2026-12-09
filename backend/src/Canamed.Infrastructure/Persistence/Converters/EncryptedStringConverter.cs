@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Canamed.Application.Abstractions;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -73,6 +74,14 @@ public sealed class EncryptedStringConverter : ValueConverter<string?, string?>
         }
 
         var cipherPayload = cipher[Prefix.Length..];
-        return activeProtector.Unprotect(cipherPayload);
+        try
+        {
+            return activeProtector.Unprotect(cipherPayload);
+        }
+        catch (CryptographicException)
+        {
+            // Evita falha 500 quando registros legados/de outro worktree em dev foram cifrados com chave rotacionada
+            return "[Conteúdo protegido por chave anterior indisponível]";
+        }
     }
 }

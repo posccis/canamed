@@ -19,7 +19,8 @@ public sealed class PortalService(
     ICatalogRepository catalogRepository,
     IMedicalRecordRepository medicalRecordRepository,
     IAuditRepository auditRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    VaccineService? vaccineService = null)
 {
     public async Task<PrenatalSummaryDto> GetPrenatalSummaryAsync(
         string sessionToken,
@@ -219,8 +220,11 @@ public sealed class PortalService(
 
         var visits = await medicalRecordRepository.ListPrenatalVisitsByPatientAsync(session.PatientId, clinicId, cancellationToken);
         var gynProfile = await medicalRecordRepository.GetGynecologicalProfileAsync(session.PatientId, clinicId, cancellationToken);
+        var vaccineItems = vaccineService is not null
+            ? await vaccineService.GetCardItemsForPdfAsync(clinicId, session.PatientId, cancellationToken)
+            : null;
 
-        return PrenatalCardPdfGenerator.Generate(patient, gynProfile, visits, "CANA MED MULHER");
+        return PrenatalCardPdfGenerator.Generate(patient, gynProfile, visits, "CANA MED MULHER", vaccineItems);
     }
 
     private static string GetFetalMilestone(int weeks)

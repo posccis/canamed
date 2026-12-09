@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<Canamed.Application.Payments.PaymentService>();
         services.AddScoped<TriageService>();
         services.AddScoped<Canamed.Application.MedicalRecords.MedicalRecordService>();
+        services.AddScoped<Canamed.Application.MedicalRecords.Services.VaccineService>();
         services.AddScoped<Canamed.Application.MedicalRecords.PatientExamAttachmentService>();
         services.AddScoped<Canamed.Application.MedicalRecords.Services.LarcService>();
         services.AddScoped<Canamed.Application.MedicalDocuments.MedicalDocumentService>();

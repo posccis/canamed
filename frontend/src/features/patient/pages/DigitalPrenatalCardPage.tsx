@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { patientApi } from '../patientApi';
+import React, { useEffect, useState } from 'react';
+import { patientApi, PrenatalSummaryResponse, MedicalDocumentItem } from '../patientApi';
+import { PatientVaccinationCard } from '../components/PatientVaccinationCard';
 import '../patient-serene.css';
 
 export interface PrenatalVisit {
@@ -117,8 +118,77 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
   onNavigateTab,
 }) => {
   const [downloading, setDownloading] = useState(false);
+  const [liveSummary, setLiveSummary] = useState<PrenatalSummaryResponse | null>(null);
+  const [liveDocs, setLiveDocs] = useState<MedicalDocumentItem[] | null>(null);
 
-  const progressPercent = Math.min(100, Math.round((currentWeeks / totalWeeks) * 100));
+  useEffect(() => {
+    if (!sessionToken) return;
+    let active = true;
+
+    if (typeof patientApi.getPrenatalSummary === 'function') {
+      patientApi.getPrenatalSummary(sessionToken)
+        .then((summary) => {
+          if (active) setLiveSummary(summary);
+        })
+        .catch(() => {
+          // Mantém props recebidas caso o resumo ainda não possua consultas
+        });
+    }
+
+    if (typeof patientApi.getMyDocuments === 'function') {
+      patientApi.getMyDocuments(sessionToken)
+        .then((docs) => {
+          if (active) setLiveDocs(docs);
+        })
+        .catch(() => {
+          // Silencioso se indisponível
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [sessionToken]);
+
+  const effectivePatientName = liveSummary?.patientName || patientName;
+  const effectiveIsRhNegative = liveSummary ? liveSummary.isRhNegative : isRhNegative;
+  const effectiveBloodType = liveSummary?.bloodType
+    ? `${liveSummary.bloodType}${liveSummary.rhFactor?.toLowerCase().includes('neg') ? '-' : liveSummary.rhFactor ? '+' : ''}`
+    : bloodType;
+  const effectiveWeeks = liveSummary && liveSummary.currentGestationalWeeks > 0
+    ? liveSummary.currentGestationalWeeks
+    : currentWeeks;
+  const effectiveGestationalAgeText = liveSummary && liveSummary.currentGestationalWeeks > 0
+    ? `${liveSummary.currentGestationalWeeks} sem e ${liveSummary.currentGestationalDays} dias`
+    : gestationalAgeText;
+  const effectiveDum = liveSummary?.lastMenstrualPeriod
+    ? liveSummary.lastMenstrualPeriod.split('-').reverse().join('/')
+    : lastMenstrualPeriod;
+  const effectiveDpp = liveSummary?.estimatedDueDate
+    ? liveSummary.estimatedDueDate.split('-').reverse().join('/')
+    : estimatedDueDate;
+  const effectiveVisits: PrenatalVisit[] = liveSummary
+    ? liveSummary.visits.map((v) => ({
+        week: v.gestationalWeeks,
+        date: v.visitDate.split('-').reverse().join('/'),
+        title: `Consulta Pré-Natal (${v.gestationalWeeks}s ${v.gestationalDays}d)`,
+        bloodPressure: v.bloodPressure,
+        fetalHeartRateBpm: v.fetalHeartRateBpm,
+        uterineHeightCm: v.uterineHeightCm,
+        weightKg: v.weightKg,
+      }))
+    : visits;
+  const effectiveDocuments: AttachedDocument[] = liveDocs
+    ? liveDocs.map((d) => ({
+        id: d.id,
+        title: `${d.documentType}.pdf`,
+        date: new Date(d.signedAt ?? d.createdAt).toLocaleDateString('pt-BR'),
+        size: d.status === 'assinado' ? 'Assinado' : d.status,
+        doctorOrLab: 'Cana Med Mulher',
+      }))
+    : documents;
+
+  const progressPercent = Math.min(100, Math.round((effectiveWeeks / totalWeeks) * 100));
 
   const handleDownload = async () => {
     if (onDownloadPdf) {
@@ -133,7 +203,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `cartao-gestante-${patientName.toLowerCase().replace(/\s+/g, '-')}.pdf`;
+        a.download = `cartao-gestante-${effectivePatientName.toLowerCase().replace(/\s+/g, '-')}.pdf`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -188,7 +258,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
             <img
               alt="Logo Cana Med Mulher"
               className="h-8 w-auto object-contain pl-1"
-              src="/assets/brand/canamed_logo-removebg-preview.png"
+              src="/assets/brand/canamed-mulher-logocurta.svg"
             />
           </div>
         </header>
@@ -203,10 +273,10 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                 Gestação em Acompanhamento Ativo
               </div>
               <span className="text-xs text-[#64748B] font-bold">
-                {bloodType} | {isRhNegative ? 'Rh Negativo' : 'Rh Positivo'}
+                {effectiveBloodType} | {effectiveIsRhNegative ? 'Rh Negativo' : 'Rh Positivo'}
               </span>
             </div>
-            {isRhNegative && (
+            {effectiveIsRhNegative && (
               <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium flex items-center justify-between">
                 <span className="font-bold">Alerta Rh Negativo</span>
                 <span>Acompanhamento de Coombs Indireto e Profilaxia Anti-D</span>
@@ -226,7 +296,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                       Prontuário Pré-Natal Digital
                     </span>
                     <h2 className="text-lg md:text-xl font-bold text-[#1E293B] mt-0.5">
-                      {patientName}
+                      {effectivePatientName}
                     </h2>
                     <div className="flex items-center gap-1.5 mt-1 text-[#64748B] text-xs">
                       <span className="material-symbols-outlined text-[16px] text-[#852A91]">verified</span>
@@ -252,7 +322,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                         IDADE GESTACIONAL HOJE
                       </span>
                       <span className="text-2xl font-bold text-[#852A91]">
-                        {gestationalAgeText}
+                        {effectiveGestationalAgeText}
                       </span>
                     </div>
                     <div className="text-right">
@@ -271,7 +341,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                       <span>DUM</span>
                     </div>
                     <span className="text-sm font-bold text-[#1E293B]">
-                      {lastMenstrualPeriod}
+                      {effectiveDum}
                     </span>
                     <span className="text-[11px] text-[#64748B] block mt-0.5">
                       Última Menstruação
@@ -287,7 +357,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                       <span>DPP Estimada</span>
                     </div>
                     <span className="text-sm font-bold text-[#852A91]">
-                      {estimatedDueDate}
+                      {effectiveDpp}
                     </span>
                     <span className="text-[11px] text-[#64748B] block mt-0.5">
                       Previsão do Parto
@@ -309,7 +379,7 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                   </div>
                   <div className="flex justify-between text-[11px] text-[#64748B] mt-1.5">
                     <span>Semana 1</span>
-                    <span className="font-bold text-[#852A91]">Semana {currentWeeks}</span>
+                    <span className="font-bold text-[#852A91]">Semana {effectiveWeeks}</span>
                     <span>Semana {totalWeeks}</span>
                   </div>
                 </div>
@@ -391,13 +461,15 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                     </h3>
                   </div>
                   <span className="text-xs text-[#64748B] font-semibold">
-                    {visits.length} registros
+                    {effectiveVisits.length} registros
                   </span>
                 </div>
 
                 {/* Vertical Timeline Items */}
                 <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-200">
-                  {visits.map((v, idx) => (
+                  {effectiveVisits.length === 0 ? (
+                    <p className="text-xs text-[#64748B] py-2">Nenhuma consulta pré-natal registrada até o momento.</p>
+                  ) : effectiveVisits.map((v, idx) => (
                     <div key={idx} className="relative">
                       <div
                         className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-4 border-white flex items-center justify-center shadow-xs ${
@@ -469,6 +541,11 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                 </div>
               </section>
 
+              <PatientVaccinationCard
+                sessionToken={sessionToken}
+                currentGestationalWeek={effectiveWeeks}
+              />
+
               {/* Seção: Documentos e Laudos Anexados */}
               <section className="space-y-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -481,12 +558,14 @@ export const DigitalPrenatalCardPage: React.FC<DigitalPrenatalCardPageProps> = (
                     </h3>
                   </div>
                   <span className="text-xs text-[#852A91] font-bold">
-                    {documents.length} arquivos
+                    {effectiveDocuments.length} arquivos
                   </span>
                 </div>
 
                 <div className="space-y-2">
-                  {documents.map((doc) => (
+                  {effectiveDocuments.length === 0 ? (
+                    <p className="text-xs text-[#64748B] py-2">Nenhum documento anexado até o momento.</p>
+                  ) : effectiveDocuments.map((doc) => (
                     <div
                       key={doc.id}
                       className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center justify-between hover:border-[#852A91]/40 transition-colors shadow-2xs"

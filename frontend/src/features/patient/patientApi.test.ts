@@ -3,11 +3,13 @@ import { patientApi } from './patientApi';
 
 const mocks = vi.hoisted(() => ({
   apiGet: vi.fn(),
+  apiGetBlob: vi.fn(),
   apiPost: vi.fn(),
 }));
 
 vi.mock('../../api/client', () => ({
   apiGet: mocks.apiGet,
+  apiGetBlob: mocks.apiGetBlob,
   apiPost: mocks.apiPost,
 }));
 
@@ -163,11 +165,11 @@ describe('patientApi', () => {
   });
 
   it('baixa o Cartão da Gestante Oficial em PDF', async () => {
-    mocks.apiGet.mockResolvedValueOnce(new Blob(['%PDF-1.4...']));
+    mocks.apiGetBlob.mockResolvedValueOnce(new Blob(['%PDF-1.4...']));
 
     const res = await patientApi.downloadPrenatalCardPdf('token-juliana');
 
-    expect(mocks.apiGet).toHaveBeenCalledWith(
+    expect(mocks.apiGetBlob).toHaveBeenCalledWith(
       '/portal/prenatal/card/pdf',
       undefined,
       { 'X-Patient-Token': 'token-juliana' }

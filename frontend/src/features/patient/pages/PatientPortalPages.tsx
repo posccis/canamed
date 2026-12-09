@@ -144,10 +144,25 @@ export function PatientAdvancedRegistrationPage() {
 /**
  * Tela 5: Dashboard da Paciente (/p/:slug/dashboard)
  */
+function readPatientPortalSession(slug: string): { token?: string; patientName?: string } {
+  try {
+    const raw =
+      localStorage.getItem(`canamed_patient_session_${slug}`) ??
+      localStorage.getItem('canamed_patient_session');
+    if (raw) {
+      return JSON.parse(raw) as { token?: string; patientName?: string };
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
 export function PatientDashboardRoute() {
   const { slug = 'cana-med' } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const paths = patientPaths(slug);
+  const session = readPatientPortalSession(slug);
 
   const handleTabChange = (tab: SereneNavTab) => {
     if (tab === 'inicio') navigate(paths.dashboard);
@@ -166,6 +181,7 @@ export function PatientDashboardRoute() {
       onLogout={() => navigate(paths.base, { replace: true })}
     >
       <PatientDashboardPage
+        patientName={session.patientName}
         onBookAppointment={() => navigate(paths.agendarAvulso)}
         onNavigateSection={(section) => {
           if (section === 'cartao-gestante') navigate(paths.cartaoGestante);
@@ -192,6 +208,8 @@ export function PatientPrenatalCardRoute() {
   const { slug = 'cana-med' } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const paths = patientPaths(slug);
+  const session = readPatientPortalSession(slug);
+  const sessionToken = session.token;
 
   const handleTabChange = (tab: SereneNavTab) => {
     if (tab === 'inicio') navigate(paths.dashboard);
@@ -215,6 +233,10 @@ export function PatientPrenatalCardRoute() {
       onLogout={() => navigate(paths.base, { replace: true })}
     >
       <DigitalPrenatalCardPage
+        sessionToken={sessionToken}
+        patientName={session.patientName || 'Paciente'}
+        visits={sessionToken ? [] : undefined}
+        documents={sessionToken ? [] : undefined}
         onBack={() => navigate(paths.dashboard)}
         onNavigateTab={(tab) => {
           if (tab === 'inicio') navigate(paths.dashboard);

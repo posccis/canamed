@@ -268,8 +268,11 @@ export function HomePage() {
         }
 
         setStatus('success');
+        const targetDashboard = tenant?.slug
+          ? `/p/${encodeURIComponent(tenant.slug)}/dashboard`
+          : '/p/cana-med/dashboard';
         setTimeout(() => {
-          navigate(patientPortalPath);
+          navigate(targetDashboard);
         }, 700);
         return;
       }

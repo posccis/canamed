@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Download, Plus, Baby, Calendar, Activity, ShieldAlert, Syringe, FileSpreadsheet, AlertTriangle, Eye, Pencil } from 'lucide-react';
+import { Download, Plus, Baby, Calendar, Activity, ShieldAlert, Syringe, FileSpreadsheet, Eye, Pencil } from 'lucide-react';
 import { useToast } from '../layout/Toast';
 import { AtalahWeightGainChart } from './AtalahWeightGainChart';
 import { UterineHeightChart } from './UterineHeightChart';
 import { PrenatalCardA4Modal } from './PrenatalCardA4Modal';
+import { DoctorVaccinationPanel } from './DoctorVaccinationPanel';
+import { downloadPrenatalCardPdf } from './medicalRecordsApi';
+import type { PatientVaccineCardResponse } from './vaccinesApi';
 import './prenatal-card.css';
 
 export interface PrenatalVisitItem {
@@ -152,54 +155,42 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
     }
   }, [dpp, dum]);
 
-  // Vacinas com persistência em localStorage por paciente — Status inicial 100% fidedigno (Pendente)
-  const defaultVaccines: MaternalVaccineItem[] = [
-    {
-      id: 'dtpa',
-      name: 'dTpa (Adulto)',
-      target: 'Difteria, Tétano e Coqueluche',
-      window: 'A partir da 20ª sem (ideal 27ª–36ªs) · 1 dose a cada gestação',
-      status: 'Pendente',
-      date: '—',
-      lot: '—',
-    },
-    {
-      id: 'flu',
-      name: 'Influenza (Gripe)',
-      target: 'Gripe Sazonal e complicações respiratórias',
-      window: 'Qualquer Idade Gestacional · 1 dose anual',
-      status: 'Pendente',
-      date: '—',
-      lot: '—',
-    },
-    {
-      id: 'hepb',
-      name: 'Hepatite B (Recombinante)',
-      target: 'Prevenção de infecção e transmissão vertical',
-      window: '3 doses (0, 1 e 6 meses) ou comprovação de esquema prévio',
-      status: 'Pendente',
-      date: '—',
-      lot: '—',
-    },
-    {
-      id: 'covid',
-      name: 'COVID-19 (Bivalente/Atualizada)',
-      target: 'Prevenção de formas graves de infecção por SARS-CoV-2',
-      window: 'Conforme cronograma PNI · Gestante grupo prioritário',
-      status: 'Pendente',
-      date: '—',
-      lot: '—',
-    },
-    {
-      id: 'rsv',
-      name: 'Vírus Sincicial Respiratório (VSR / Bivalent)',
-      target: 'Prevenção de bronquiolite no recém-nascido',
-      window: 'Entre a 32ª e 36ª semana gestacional · Dose única',
-      status: 'Pendente',
-      date: '—',
-      lot: '—',
-    },
-    {
+  // Vacinas do Pré-Natal: fonte oficial exclusivamente no backend (PostgreSQL via DoctorVaccinationPanel)
+  const [vaccineCardData, setVaccineCardData] = useState<PatientVaccineCardResponse | null>(null);
+
+  const a4Vaccines: MaternalVaccineItem[] = useMemo(() => {
+    const codeToLegacyId: Record<string, string> = {
+      DTPA: 'dtpa',
+      INFLUENZA: 'flu',
+      HEPATITE_B: 'hepb',
+      COVID_19: 'covid',
+      VSR: 'rsv',
+    };
+
+    const mapped: MaternalVaccineItem[] = (vaccineCardData?.items ?? [])
+      .filter((it) => codeToLegacyId[it.vaccine.code])
+      .map((it) => {
+        const latestDose = it.doses[it.doses.length - 1];
+        const status: MaternalVaccineItem['status'] =
+          it.statusSummary === 'validado'
+            ? 'Aplicada'
+            : it.statusSummary === 'nao_aplicavel'
+              ? 'Não indicada'
+              : 'Pendente';
+        return {
+          id: codeToLegacyId[it.vaccine.code],
+          name: it.vaccine.displayName,
+          target: it.vaccine.preventedDiseases,
+          window: it.vaccine.activeRecommendation?.recommendedScheme ?? it.vaccine.description,
+          status,
+          date: latestDose?.applicationDate
+            ? latestDose.applicationDate.split('-').reverse().join('/')
+            : '—',
+          lot: latestDose?.batchNumber ?? '—',
+        };
+      });
+
+    mapped.push({
       id: 'antid',
       name: 'Imunoglobulina Anti-D (300 mcg)',
       target: 'Profilaxia de aloimunização em mães Rh Negativo',
@@ -207,40 +198,10 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
       status: isRhNegative ? 'Pendente' : 'Não indicada',
       date: '—',
       lot: '—',
-    },
-  ];
-
-  const storageKey = `canamed_prenatal_vaccines_${patientId || 'default'}`;
-  const [vaccines, setVaccines] = useState<MaternalVaccineItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // fallback
-    }
-    return defaultVaccines;
-  });
-
-  const handleUpdateVaccine = (id: string, newStatus: MaternalVaccineItem['status']) => {
-    const updated = vaccines.map((vac) => {
-      if (vac.id === id) {
-        return {
-          ...vac,
-          status: newStatus,
-          date: newStatus === 'Aplicada' ? new Date().toLocaleDateString('pt-BR') : '—',
-          lot: newStatus === 'Aplicada' && vac.lot === '—' ? 'Registrado em Prontuário' : vac.lot,
-        };
-      }
-      return vac;
     });
-    setVaccines(updated);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
-      addToast(`Status da vacina atualizado para "${newStatus}".`, 'success');
-    } catch {
-      // ignore
-    }
-  };
+
+    return mapped;
+  }, [vaccineCardData, isRhNegative]);
 
   // Sorologias do Ministério da Saúde / FEBRASGO — Status fidedignos gerenciáveis por paciente
   const defaultSerologies: MaternalSerologyItem[] = [
@@ -402,46 +363,7 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
     setSerologyModalOpen(false);
   };
 
-  // Estados e controle de edição de vacinas
-  const [vaccineModalOpen, setVaccineModalOpen] = useState(false);
-  const [editingVaccine, setEditingVaccine] = useState<MaternalVaccineItem | null>(null);
-  const [vacStatusInput, setVacStatusInput] = useState<MaternalVaccineItem['status']>('Pendente');
-  const [vacDateInput, setVacDateInput] = useState('');
-  const [vacLotInput, setVacLotInput] = useState('');
-
-  const openEditVaccineModal = (vac: MaternalVaccineItem) => {
-    setEditingVaccine(vac);
-    setVacStatusInput(vac.status);
-    setVacDateInput(vac.date && vac.date !== '—' ? vac.date : new Date().toLocaleDateString('pt-BR'));
-    setVacLotInput(vac.lot && vac.lot !== '—' ? vac.lot : '');
-    setVaccineModalOpen(true);
-  };
-
-  const handleSaveVaccineForm = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingVaccine) return;
-
-    const updated = vaccines.map((vac) => {
-      if (vac.id === editingVaccine.id) {
-        return {
-          ...vac,
-          status: vacStatusInput,
-          date: vacStatusInput === 'Aplicada' ? (vacDateInput.trim() || new Date().toLocaleDateString('pt-BR')) : '—',
-          lot: vacStatusInput === 'Aplicada' ? (vacLotInput.trim() || 'Registrado em Prontuário') : '—',
-        };
-      }
-      return vac;
-    });
-
-    setVaccines(updated);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
-      addToast(`Vacina "${editingVaccine.name}" atualizada com sucesso.`, 'success');
-    } catch {
-      // ignore
-    }
-    setVaccineModalOpen(false);
-  };
+  // Controle de salvamento da consulta pré-natal
 
   const handleSaveVisit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -541,13 +463,29 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
           <button
             type="button"
             className="prenatal-card__btn-primary"
-            onClick={() => {
+            onClick={async () => {
+              if (patientId) {
+                try {
+                  const blob = await downloadPrenatalCardPdf(patientId);
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `cartao-prenatal-${patientId}.pdf`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                  return;
+                } catch {
+                  // fallback para impressão A4 se o download falhar
+                }
+              }
               setA4ModalOpen(true);
               setTimeout(() => {
                 window.print();
               }, 400);
             }}
-            title="Exportar Cartão da Gestante idêntico à tela em formato PDF A4 oficial"
+            title="Baixar Cartão da Gestante em PDF oficial do backend"
           >
             <Download style={{ width: 14, height: 14 }} />
             Exportar Cartão (PDF)
@@ -747,96 +685,15 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
         </div>
       )}
 
-      {/* ABA 2: PÁGINA EXCLUSIVA DE VACINAS DA GESTANTE */}
+      {/* ABA 2: PÁGINA EXCLUSIVA DE VACINAS DA GESTANTE (Dados persistidos no PostgreSQL) */}
       {activeTab === 'vacinas' && (
         <div className="prenatal-card__content-panel">
-          {/* Hero de Imunização Materno-Infantil */}
-          <div className="prenatal-card__vaccine-hero">
-            <div className="prenatal-card__vaccine-hero-icon">
-              <Syringe style={{ width: 22, height: 22 }} />
-            </div>
-            <div>
-              <span className="prenatal-card__vaccine-hero-tag">Imunização Materno-Infantil · Diretrizes SBIm / FEBRASGO</span>
-              <h4 className="prenatal-card__vaccine-hero-title">
-                Minhas Vacinas na Gestação: Proteção para Mim e para Meu Bebê
-              </h4>
-              <p className="prenatal-card__vaccine-hero-desc">
-                As vacinas durante a gravidez protegem a gestante de quadros graves e transferem anticorpos protetores (imunoglobulinas IgG) através da barreira placentária, conferindo imunidade passiva vital ao bebê nos primeiros meses de vida.
-              </p>
-            </div>
-          </div>
-
-          {/* Grade de Vacinas */}
-          <div className="prenatal-card__vaccine-grid">
-            {vaccines.map((vac) => {
-              const badgeClass =
-                vac.status === 'Aplicada'
-                  ? 'prenatal-card__vaccine-badge--applied'
-                  : vac.status === 'Agendada'
-                  ? 'prenatal-card__vaccine-badge--scheduled'
-                  : vac.status === 'Não indicada'
-                  ? 'prenatal-card__vaccine-badge--none'
-                  : 'prenatal-card__vaccine-badge--pending';
-
-              return (
-                <div key={vac.id} className="prenatal-card__vaccine-card">
-                  <div>
-                    <div className="prenatal-card__vaccine-header">
-                      <strong className="prenatal-card__vaccine-name">{vac.name}</strong>
-                      <span className={`prenatal-card__vaccine-badge ${badgeClass}`}>
-                        {vac.status}
-                      </span>
-                    </div>
-                    <p className="prenatal-card__vaccine-target">{vac.target}</p>
-                    <span className="prenatal-card__vaccine-window">{vac.window}</span>
-                  </div>
-
-                  <div className="prenatal-card__vaccine-footer">
-                    <span className="prenatal-card__vaccine-meta">
-                      {vac.status === 'Aplicada'
-                        ? `Aplicada: ${vac.date || '—'} · Lote: ${vac.lot || '—'}`
-                        : vac.status === 'Agendada'
-                        ? `Agendada (${vac.date && vac.date !== '—' ? vac.date : vac.window})`
-                        : vac.status === 'Não indicada'
-                        ? 'Não indicada'
-                        : 'Pendente de aplicação'}
-                    </span>
-                    <div className="prenatal-card__vaccine-actions">
-                      <button
-                        type="button"
-                        onClick={() => openEditVaccineModal(vac)}
-                        className="prenatal-card__vaccine-action-btn"
-                        title="Editar data, lote e status da vacina"
-                      >
-                        <Pencil style={{ width: 11, height: 11 }} />
-                        Editar
-                      </button>
-                      {(['Aplicada', 'Pendente', 'Agendada'] as const).map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => handleUpdateVaccine(vac.id, st)}
-                          className={`prenatal-card__vaccine-action-btn ${
-                            vac.status === st ? 'prenatal-card__vaccine-action-btn--active' : ''
-                          }`}
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Alerta de Contraindicações Absolutas */}
-          <div className="prenatal-card__vaccine-alert">
-            <AlertTriangle style={{ width: 20, height: 20 }} />
-            <div>
-              <strong style={{ fontWeight: 700 }}>Atenção às Contraindicações Absolutas:</strong> Vacinas de vírus ou bactérias vivas atenuadas são terminantemente contraindicadas na gravidez: <strong>Tríplice Viral (Sarampo, Caxumba, Rubéola), Varicela (Catapora), HPV, Dengue e Febre Amarela (salvo alto risco epidemiológico)</strong>.
-            </div>
-          </div>
+          <DoctorVaccinationPanel
+            patientId={patientId}
+            currentGestationalWeek={initialGestationalAgeWeeks}
+            isRhNegative={Boolean(isRhNegative)}
+            onCardLoaded={setVaccineCardData}
+          />
         </div>
       )}
 
@@ -1292,98 +1149,6 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
         </div>
       )}
 
-      {/* MODAL DE EDIÇÃO DE VACINA */}
-      {vaccineModalOpen && editingVaccine && (
-        <div className="prenatal-card__modal-overlay">
-          <div className="prenatal-card__modal-dialog">
-            <div className="prenatal-card__modal-header">
-              <h4 className="prenatal-card__modal-title">
-                <Syringe style={{ width: 18, height: 18, color: 'var(--prenatal-brand-primary)' }} />
-                Editar Vacina: {editingVaccine.name}
-              </h4>
-              <button
-                type="button"
-                className="prenatal-card__modal-close"
-                onClick={() => setVaccineModalOpen(false)}
-                aria-label="Fechar"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveVaccineForm} className="prenatal-card__form">
-              <div className="prenatal-card__field">
-                <label className="prenatal-card__field-label">Status da Vacina *</label>
-                <select
-                  value={vacStatusInput}
-                  onChange={(e) => setVacStatusInput(e.target.value as MaternalVaccineItem['status'])}
-                  className="prenatal-card__input"
-                >
-                  <option value="Aplicada">Aplicada</option>
-                  <option value="Agendada">Agendada</option>
-                  <option value="Pendente">Pendente</option>
-                  <option value="Não indicada">Não indicada</option>
-                </select>
-              </div>
-
-              {vacStatusInput === 'Aplicada' && (
-                <div className="prenatal-card__form-grid-2">
-                  <div className="prenatal-card__field">
-                    <label className="prenatal-card__field-label">Data da Aplicação *</label>
-                    <input
-                      type="text"
-                      value={vacDateInput}
-                      onChange={(e) => setVacDateInput(e.target.value)}
-                      placeholder="DD/MM/AAAA ou Hoje"
-                      className="prenatal-card__input"
-                    />
-                  </div>
-                  <div className="prenatal-card__field">
-                    <label className="prenatal-card__field-label">Lote da Vacina</label>
-                    <input
-                      type="text"
-                      value={vacLotInput}
-                      onChange={(e) => setVacLotInput(e.target.value)}
-                      placeholder="Ex: AD24B918"
-                      className="prenatal-card__input"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {vacStatusInput === 'Agendada' && (
-                <div className="prenatal-card__field">
-                  <label className="prenatal-card__field-label">Previsão / Janela Agendada</label>
-                  <input
-                    type="text"
-                    value={vacDateInput}
-                    onChange={(e) => setVacDateInput(e.target.value)}
-                    placeholder="Ex: Prevista para 28ª sem"
-                    className="prenatal-card__input"
-                  />
-                </div>
-              )}
-
-              <div className="prenatal-card__modal-footer">
-                <button
-                  type="button"
-                  className="prenatal-card__btn-secondary"
-                  onClick={() => setVaccineModalOpen(false)}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="prenatal-card__btn-primary"
-                >
-                  Salvar Vacina
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* Modal Cartão da Gestante A4 — 6 Páginas */}
       <PrenatalCardA4Modal
         open={a4ModalOpen}
@@ -1398,7 +1163,7 @@ export const PrenatalCardSection: React.FC<PrenatalCardSectionProps> = ({
         dpp={effectiveDpp}
         heightCm={heightCm}
         visits={visits}
-        vaccines={vaccines}
+        vaccines={a4Vaccines}
         serologies={serologies}
       />
     </div>

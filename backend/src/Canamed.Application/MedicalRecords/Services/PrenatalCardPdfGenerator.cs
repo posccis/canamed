@@ -18,7 +18,8 @@ public static class PrenatalCardPdfGenerator
         Patient patient,
         GynecologicalProfile? gynProfile,
         IReadOnlyList<PrenatalVisitRecord> visits,
-        string clinicName = "CANA MED MULHER")
+        string clinicName = "CANA MED MULHER",
+        IReadOnlyList<PatientVaccineCardItemDto>? vaccineItems = null)
     {
         ArgumentNullException.ThrowIfNull(patient);
         visits ??= [];
@@ -219,91 +220,143 @@ public static class PrenatalCardPdfGenerator
             sbVacinas.Append("0.75 0.75 0.75 rg\n");
             sbVacinas.Append("_________________________________________________________________________________ Tj\n");
 
-            // Bloco 1: Vacinas Recomendadas
+            // Bloco 1: Vacinas Recomendadas (Dados reais persistidos)
             sbVacinas.Append("0 -20 Td\n");
             sbVacinas.Append("/F2 11 Tf\n");
             sbVacinas.Append("0.435 0.129 0.482 rg\n");
-            sbVacinas.Append("(1. CALENDARIO DE VACINACAO RECOMENDADO NO PRE-NATAL) Tj\n");
+            sbVacinas.Append("(1. CALENDARIO DE VACINACAO NA GESTACAO - MS 2026) Tj\n");
 
-            // Vacina 1: dTpa
-            sbVacinas.Append("0 -16 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] dTpa (Difteria, Tetano e Coqueluche acelular)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: A partir da 20a semana a cada gestacao - Prevencao de coqueluche grave neonatal.) Tj\n");
+            if (vaccineItems is not null && vaccineItems.Count > 0)
+            {
+                var routineItems = vaccineItems
+                    .Where(v => v.Vaccine.Category == VaccineCategory.RoutinePregnant)
+                    .ToList();
 
-            // Vacina 2: Influenza
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] Influenza (Gripe - Vacina Inativada Tri ou Tetravalente)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: Dose anual em qualquer idade gestacional - Reducao de internacoes por SARG.) Tj\n");
+                foreach (var item in routineItems)
+                {
+                    var badge = item.StatusSummary switch
+                    {
+                        "validado" => "[VALIDADO]",
+                        "pendente_avaliacao" => "[PENDENTE]",
+                        "requer_correcao" => "[CORRECAO]",
+                        "nao_aplicavel" => "[N/A]",
+                        "registrado_paciente" => "[PACIENTE]",
+                        _ => "[ ]"
+                    };
 
-            // Vacina 3: Hepatite B
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] Hepatite B (Recombinante)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: 3 doses (0, 1 e 6 meses) se esquema previo incompleto ou sorologia negativa.) Tj\n");
+                    var statusLabel = item.StatusSummary switch
+                    {
+                        "validado" => "Validado pelo profissional",
+                        "pendente_avaliacao" => "Pendente de avaliacao",
+                        "requer_correcao" => "Requer correcao",
+                        "nao_aplicavel" => "Nao aplicavel",
+                        "registrado_paciente" => "Registrado pela paciente",
+                        _ => "Nao informado"
+                    };
 
-            // Vacina 4: COVID-19
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] COVID-19 (Variante Atualizada / XBB / JN.1)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: Conforme informe tecnico PNI/MS para grupo prioritario materno.) Tj\n");
+                    sbVacinas.Append("0 -15 Td\n");
+                    sbVacinas.Append("/F2 8.5 Tf\n");
+                    sbVacinas.Append("0.125 0.149 0.192 rg\n");
+                    sbVacinas.Append("(").Append(EscapePdf(SanitizeText($" {badge} {item.Vaccine.DisplayName} — {statusLabel}"))).Append(") Tj\n");
 
-            // Vacina 5: VSR (Abrysvo)
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] Virus Sincicial Respiratorio (VSR / Abrysvo)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: Dose unica entre 32 e 36 semanas - Protecao contra bronquiolite no lactente.) Tj\n");
+                    if (item.Doses.Count > 0)
+                    {
+                        foreach (var dose in item.Doses.Take(3))
+                        {
+                            var dateStr = dose.ApplicationDate.HasValue
+                                ? dose.ApplicationDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                                : "Data nao inf.";
+                            var originStr = dose.Origin == VaccineRecordOrigin.ProfessionalRecorded ? "Profissional" : "Paciente";
+                            var doseStatusStr = dose.ValidationStatus switch
+                            {
+                                VaccineValidationStatus.Validated => $"Validado ({dose.ValidatedByProfessionalName ?? "Profissional"})",
+                                VaccineValidationStatus.CorrectionRequired => "Requer correcao",
+                                VaccineValidationStatus.NotApplicable => "Nao aplicavel",
+                                _ => "Pendente de avaliacao"
+                            };
+                            var line = $"     - {dose.DoseLabel} | Data: {dateStr} | Origem: {originStr} | {doseStatusStr}";
+                            sbVacinas.Append("0 -10 Td\n");
+                            sbVacinas.Append("/F1 7.5 Tf\n");
+                            sbVacinas.Append("0.30 0.30 0.30 rg\n");
+                            sbVacinas.Append("(").Append(EscapePdf(SanitizeText(line))).Append(") Tj\n");
+                        }
+                    }
+                    else if (item.MarkedNotApplicable && !string.IsNullOrWhiteSpace(item.NotApplicableJustification))
+                    {
+                        sbVacinas.Append("0 -10 Td\n");
+                        sbVacinas.Append("/F1 7.5 Tf\n");
+                        sbVacinas.Append("0.30 0.30 0.30 rg\n");
+                        sbVacinas.Append("(").Append(EscapePdf(SanitizeText($"     Justificativa: {item.NotApplicableJustification}"))).Append(") Tj\n");
+                    }
+                    else if (item.Vaccine.ActiveRecommendation is not null)
+                    {
+                        sbVacinas.Append("0 -10 Td\n");
+                        sbVacinas.Append("/F1 7.5 Tf\n");
+                        sbVacinas.Append("0.35 0.35 0.35 rg\n");
+                        sbVacinas.Append("(").Append(EscapePdf(SanitizeText($"     Ref.: {item.Vaccine.ActiveRecommendation.RecommendedScheme}"))).Append(") Tj\n");
+                    }
+                }
 
-            // Vacina 6: Anti-D
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F2 9 Tf\n");
-            sbVacinas.Append("0.125 0.149 0.192 rg\n");
-            sbVacinas.Append("( [ ] Imunoglobulina Anti-D (Profilaxia Rh)) Tj\n");
-            sbVacinas.Append("0 -11 Td\n");
-            sbVacinas.Append("/F1 8 Tf\n");
-            sbVacinas.Append("0.35 0.35 0.35 rg\n");
-            sbVacinas.Append("(     Janela: 28a semana se mae Rh negativo e Coombs Indireto negativo - Prevencao de DHRN.) Tj\n");
+                // Bloco 2: Situações Especiais registradas e Contraindicações
+                sbVacinas.Append("0 -18 Td\n");
+                sbVacinas.Append("/F2 10 Tf\n");
+                sbVacinas.Append("0.847 0.235 0.569 rg\n");
+                sbVacinas.Append("(2. SITUACOES ESPECIAIS E CONTRAINDICACOES NA GESTACAO) Tj\n");
 
-            // Bloco 2: Contraindicações
-            sbVacinas.Append("0 -20 Td\n");
-            sbVacinas.Append("/F2 11 Tf\n");
-            sbVacinas.Append("0.847 0.235 0.569 rg\n"); // #D83C91 (Magenta Alerta)
-            sbVacinas.Append("(2. CONTRAINDICACOES FORMAIS NA GESTACAO (VIRUS VIVOS ATENUADOS)) Tj\n");
+                var specialWithDoses = vaccineItems
+                    .Where(v => v.Vaccine.Category == VaccineCategory.SpecialSituation && (v.Doses.Count > 0 || v.MarkedNotApplicable))
+                    .ToList();
 
-            sbVacinas.Append("0 -15 Td\n");
-            sbVacinas.Append("/F1 8.5 Tf\n");
-            sbVacinas.Append("0.2 0.2 0.2 rg\n");
-            sbVacinas.Append("( [X] Triplice Viral (Sarampo, Caxumba, Rubeola) - Contraindicada durante a gravidez.) Tj\n");
+                foreach (var sp in specialWithDoses)
+                {
+                    var summary = sp.Doses.Count > 0
+                        ? string.Join("; ", sp.Doses.Select(d => $"{d.DoseLabel} ({(d.ApplicationDate.HasValue ? d.ApplicationDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "s/ data")})"))
+                        : $"Nao aplicavel ({sp.NotApplicableJustification})";
+                    sbVacinas.Append("0 -12 Td\n");
+                    sbVacinas.Append("/F1 8 Tf\n");
+                    sbVacinas.Append("0.2 0.2 0.2 rg\n");
+                    sbVacinas.Append("(").Append(EscapePdf(SanitizeText($" [ESPECIAL] {sp.Vaccine.DisplayName}: {summary}"))).Append(") Tj\n");
+                }
 
-            sbVacinas.Append("0 -13 Td\n");
-            sbVacinas.Append("( [X] HPV (Papilomavirus Humano) - Suspender esquema e retomar apos o parto.) Tj\n");
+                sbVacinas.Append("0 -13 Td\n");
+                sbVacinas.Append("/F1 8 Tf\n");
+                sbVacinas.Append("0.2 0.2 0.2 rg\n");
+                sbVacinas.Append("( [X] Contraindicadas na gestacao: Triplice Viral, Varicela, HPV e Dengue (avaliar historico/pos-parto).) Tj\n");
+            }
+            else
+            {
+                // Fallback informativo quando chamado sem contexto de repositório vacinal (nenhuma dose marcada como aplicada)
+                var refItems = new (string Name, string Note)[]
+                {
+                    ("dTpa (Difteria, Tetano e Coqueluche acelular)", "A partir da 20a semana a cada gestacao"),
+                    ("Influenza Trivalente", "1 dose por temporada"),
+                    ("Hepatite B (Recombinante)", "3 doses conforme historico vacinal"),
+                    ("COVID-19", "1 dose a cada gestacao"),
+                    ("Virus Sincicial Respiratorio (VSR)", "1 dose a partir da 28a semana"),
+                    ("Imunoglobulina Anti-D (Profilaxia Rh)", "Se mae Rh negativo e Coombs Indireto negativo")
+                };
 
-            sbVacinas.Append("0 -13 Td\n");
-            sbVacinas.Append("( [X] Varicela (Catapora) - Contraindicada; rastrear previamente com sorologia IgG.) Tj\n");
+                foreach (var (name, note) in refItems)
+                {
+                    sbVacinas.Append("0 -15 Td\n");
+                    sbVacinas.Append("/F2 9 Tf\n");
+                    sbVacinas.Append("0.125 0.149 0.192 rg\n");
+                    sbVacinas.Append("( [ ] ").Append(EscapePdf(name)).Append(" — Nao informado) Tj\n");
+                    sbVacinas.Append("0 -11 Td\n");
+                    sbVacinas.Append("/F1 8 Tf\n");
+                    sbVacinas.Append("0.35 0.35 0.35 rg\n");
+                    sbVacinas.Append("(     Ref.: ").Append(EscapePdf(note)).Append(") Tj\n");
+                }
 
-            sbVacinas.Append("0 -13 Td\n");
-            sbVacinas.Append("( [X] Febre Amarela - Contraindicada em rotina; liberada somente sob alto risco epidemiologico.) Tj\n");
+                sbVacinas.Append("0 -20 Td\n");
+                sbVacinas.Append("/F2 11 Tf\n");
+                sbVacinas.Append("0.847 0.235 0.569 rg\n"); // #D83C91
+                sbVacinas.Append("(2. CONTRAINDICACOES FORMAIS NA GESTACAO (VIRUS VIVOS ATENUADOS)) Tj\n");
+                sbVacinas.Append("0 -15 Td\n");
+                sbVacinas.Append("/F1 8.5 Tf\n");
+                sbVacinas.Append("0.2 0.2 0.2 rg\n");
+                sbVacinas.Append("( [X] Triplice Viral, Varicela, HPV e Dengue — Contraindicadas durante a gestacao.) Tj\n");
+            }
 
             // Rodapé da Página de Vacinas
             sbVacinas.Append("0 -36 Td\n");

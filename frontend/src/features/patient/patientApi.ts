@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from '../../api/client';
+import { apiGet, apiGetBlob, apiPost, apiPut } from '../../api/client';
 
 export interface PatientSession {
   token: string;
@@ -455,7 +455,7 @@ export const patientApi = {
     }),
 
   downloadPrenatalCardPdf: (sessionToken: string) =>
-    apiGet<Blob>('/portal/prenatal/card/pdf', undefined, {
+    apiGetBlob('/portal/prenatal/card/pdf', undefined, {
       'X-Patient-Token': sessionToken,
     }),
 

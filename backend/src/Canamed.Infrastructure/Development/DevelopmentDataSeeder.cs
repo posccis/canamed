@@ -48,6 +48,8 @@ public static class DevelopmentDataSeeder
                 await dbContext.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            await VaccineCatalogSeeder.EnsureSeededAsync(dbContext, now, cancellationToken).ConfigureAwait(false);
+
             await SeedCatalogAsync(dbContext, now, logger, cancellationToken).ConfigureAwait(false);
             await SeedFirstUserAsync(scope.ServiceProvider, dbContext, now, logger, cancellationToken).ConfigureAwait(false);
             await SeedComprehensiveDemoDataAsync(scope.ServiceProvider, dbContext, now, logger, cancellationToken).ConfigureAwait(false);

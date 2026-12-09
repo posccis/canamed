@@ -11,6 +11,8 @@ using Canamed.Infrastructure;
 using Canamed.Infrastructure.Bootstrap;
 using Canamed.Infrastructure.Development;
 using Canamed.Infrastructure.Health;
+using Canamed.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
@@ -171,6 +173,18 @@ api.MapFinancialEndpoints();
 api.MapInventoryEndpoints();
 api.MapDpoGovernanceEndpoints();
 api.MapClinicPolicyEndpoints();
+api.MapVaccineEndpoints();
+
+// Garante que o catálogo nacional de vacinas esteja semeado em qualquer ambiente (dados normativos, não sintéticos).
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<CanamedDbContext>();
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync();
+    }
+    await VaccineCatalogSeeder.EnsureSeededAsync(db, TimeProvider.System.GetUtcNow());
+}
 
 // Dados sintéticos de demonstração, apenas em desenvolvimento (ADR-0003).
 // Pode ser desativado com Canamed:SeedDevelopmentData=false (usado pelos testes de integração).

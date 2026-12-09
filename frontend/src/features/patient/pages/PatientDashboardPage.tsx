@@ -52,7 +52,7 @@ export const PatientDashboardPage: React.FC<PatientDashboardPageProps> = ({
           <img
             alt="Cana Med Mulher"
             className="h-9 w-auto object-contain cursor-pointer transition-transform active:scale-95 duration-150"
-            src="/assets/brand/canamed_logo-removebg-preview.png"
+            src="/assets/brand/canamed-mulher-logocurta.svg"
           />
         </div>
 

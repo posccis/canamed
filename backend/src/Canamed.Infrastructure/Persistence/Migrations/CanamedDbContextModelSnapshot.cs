@@ -2313,6 +2313,213 @@ namespace Canamed.Infrastructure.Persistence.Migrations
                     b.ToTable("patient_exam_attachments", (string)null);
                 });
 
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineDose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("ApplicationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("application_date");
+
+                    b.Property<string>("ApplicationSite")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("application_site");
+
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("batch_number");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clinic_id");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("correction_reason");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by_actor_id");
+
+                    b.Property<string>("CreatedByActorName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("created_by_actor_name");
+
+                    b.Property<string>("DoseLabel")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("dose_label");
+
+                    b.Property<int>("DoseNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("dose_number");
+
+                    b.Property<int?>("GestationalWeekAtApplication")
+                        .HasColumnType("integer")
+                        .HasColumnName("gestational_week_at_application");
+
+                    b.Property<string>("HealthUnit")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("health_unit");
+
+                    b.Property<bool>("IsPrePregnancy")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_pre_pregnancy");
+
+                    b.Property<string>("Manufacturer")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("manufacturer");
+
+                    b.Property<Guid?>("MedicalRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("medical_record_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<Guid>("PatientVaccineRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_vaccine_record_id");
+
+                    b.Property<DateOnly?>("PregnancyReferenceDum")
+                        .HasColumnType("date")
+                        .HasColumnName("pregnancy_reference_dum");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("validated_at");
+
+                    b.Property<Guid?>("ValidatedByProfessionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("validated_by_professional_id");
+
+                    b.Property<string>("ValidatedByProfessionalName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("validated_by_professional_name");
+
+                    b.Property<string>("ValidationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("validation_notes");
+
+                    b.Property<string>("ValidationStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("validation_status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicalRecordId");
+
+                    b.HasIndex("PatientVaccineRecordId");
+
+                    b.HasIndex("ClinicId", "ValidationStatus");
+
+                    b.HasIndex("ClinicId", "PatientId", "ApplicationDate");
+
+                    b.ToTable("patient_vaccine_doses", (string)null);
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clinic_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("MarkedNotApplicable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("marked_not_applicable");
+
+                    b.Property<DateTimeOffset?>("NotApplicableAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("not_applicable_at");
+
+                    b.Property<Guid?>("NotApplicableByProfessionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("not_applicable_by_professional_id");
+
+                    b.Property<string>("NotApplicableByProfessionalName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("not_applicable_by_professional_name");
+
+                    b.Property<string>("NotApplicableJustification")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("not_applicable_justification");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VaccineCatalogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vaccine_catalog_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VaccineCatalogId");
+
+                    b.HasIndex("ClinicId", "PatientId");
+
+                    b.HasIndex("ClinicId", "PatientId", "VaccineCatalogId")
+                        .IsUnique();
+
+                    b.ToTable("patient_vaccine_records", (string)null);
+                });
+
             modelBuilder.Entity("Canamed.Domain.MedicalRecords.PrenatalVisitRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2481,6 +2688,352 @@ namespace Canamed.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClinicId", "PatientId", "PerformedAt");
 
                     b.ToTable("preventive_screenings", (string)null);
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineCatalog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Acronym")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("acronym");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_name");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("OfficialName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("official_name");
+
+                    b.Property<string>("PregnancyClassification")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("pregnancy_classification");
+
+                    b.Property<string>("PreventedDiseases")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("prevented_diseases");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "Category", "DisplayOrder");
+
+                    b.ToTable("vaccine_catalog", (string)null);
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineRecommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CalendarVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("calendar_version");
+
+                    b.Property<string>("ClinicalGuidance")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("clinical_guidance");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_to");
+
+                    b.Property<int?>("IntervalDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_days");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<int?>("MaxGestationalWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_gestational_week");
+
+                    b.Property<int?>("MinGestationalWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_gestational_week");
+
+                    b.Property<int?>("RecommendedDosesCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("recommended_doses_count");
+
+                    b.Property<string>("RecommendedScheme")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("recommended_scheme");
+
+                    b.Property<string>("RecurrenceRule")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("recurrence_rule");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("VaccineCatalogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vaccine_catalog_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CalendarVersion", "IsActive");
+
+                    b.HasIndex("VaccineCatalogId", "IsActive", "EffectiveFrom");
+
+                    b.ToTable("vaccine_recommendations", (string)null);
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineRecordAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clinic_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("file_hash");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_size_bytes");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<Guid>("PatientVaccineDoseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_vaccine_dose_id");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("storage_path");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UploadedByActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("uploaded_by_actor_id");
+
+                    b.Property<string>("UploadedByActorName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("uploaded_by_actor_name");
+
+                    b.Property<string>("UploadedByActorType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("uploaded_by_actor_type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientVaccineDoseId");
+
+                    b.HasIndex("ClinicId", "PatientId");
+
+                    b.ToTable("vaccine_record_attachments", (string)null);
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineRecordAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("actor_name");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("actor_type");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("clinic_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Justification")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("justification");
+
+                    b.Property<string>("NewStateJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("new_state_json");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<Guid?>("PatientVaccineDoseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_vaccine_dose_id");
+
+                    b.Property<Guid>("PatientVaccineRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_vaccine_record_id");
+
+                    b.Property<string>("PreviousStateJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("previous_state_json");
+
+                    b.Property<string>("ProfessionalRegistration")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("professional_registration");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientVaccineDoseId");
+
+                    b.HasIndex("PatientVaccineRecordId");
+
+                    b.HasIndex("ClinicId", "PatientId", "OccurredAt");
+
+                    b.ToTable("vaccine_record_audits", (string)null);
                 });
 
             modelBuilder.Entity("Canamed.Domain.Notifications.AppointmentNotification", b =>
@@ -3511,6 +4064,50 @@ namespace Canamed.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineDose", b =>
+                {
+                    b.HasOne("Canamed.Domain.MedicalRecords.PatientVaccineRecord", "PatientVaccineRecord")
+                        .WithMany("Doses")
+                        .HasForeignKey("PatientVaccineRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PatientVaccineRecord");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineRecord", b =>
+                {
+                    b.HasOne("Canamed.Domain.MedicalRecords.VaccineCatalog", "VaccineCatalog")
+                        .WithMany()
+                        .HasForeignKey("VaccineCatalogId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("VaccineCatalog");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineRecommendation", b =>
+                {
+                    b.HasOne("Canamed.Domain.MedicalRecords.VaccineCatalog", "VaccineCatalog")
+                        .WithMany("Recommendations")
+                        .HasForeignKey("VaccineCatalogId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("VaccineCatalog");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineRecordAttachment", b =>
+                {
+                    b.HasOne("Canamed.Domain.MedicalRecords.PatientVaccineDose", "PatientVaccineDose")
+                        .WithMany("Attachments")
+                        .HasForeignKey("PatientVaccineDoseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PatientVaccineDose");
+                });
+
             modelBuilder.Entity("Canamed.Domain.Payments.PaymentTransaction", b =>
                 {
                     b.HasOne("Canamed.Domain.Agenda.Appointment", null)
@@ -3602,6 +4199,21 @@ namespace Canamed.Infrastructure.Persistence.Migrations
                     b.Navigation("Addenda");
 
                     b.Navigation("GynecologicalData");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineDose", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.PatientVaccineRecord", b =>
+                {
+                    b.Navigation("Doses");
+                });
+
+            modelBuilder.Entity("Canamed.Domain.MedicalRecords.VaccineCatalog", b =>
+                {
+                    b.Navigation("Recommendations");
                 });
 #pragma warning restore 612, 618
         }

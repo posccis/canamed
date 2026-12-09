@@ -58,5 +58,9 @@ public sealed class ImmutableRecordsInterceptor : SaveChangesInterceptor
             or PrenatalVisitRecord
             or PreventiveScreeningRecord
             or LarcPlacementRecord
-            or PatientExamAttachment;
+            or PatientExamAttachment
+            or PatientVaccineRecord
+            or PatientVaccineDose
+            or VaccineRecordAttachment
+            or VaccineRecordAudit;
 }

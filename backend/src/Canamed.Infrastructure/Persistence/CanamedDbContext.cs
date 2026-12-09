@@ -64,6 +64,13 @@ public sealed class CanamedDbContext : DbContext
 
     public DbSet<Canamed.Domain.MedicalRecords.PatientExamAttachment> PatientExamAttachments => Set<Canamed.Domain.MedicalRecords.PatientExamAttachment>();
 
+    public DbSet<Canamed.Domain.MedicalRecords.VaccineCatalog> VaccineCatalogs => Set<Canamed.Domain.MedicalRecords.VaccineCatalog>();
+    public DbSet<Canamed.Domain.MedicalRecords.VaccineRecommendation> VaccineRecommendations => Set<Canamed.Domain.MedicalRecords.VaccineRecommendation>();
+    public DbSet<Canamed.Domain.MedicalRecords.PatientVaccineRecord> PatientVaccineRecords => Set<Canamed.Domain.MedicalRecords.PatientVaccineRecord>();
+    public DbSet<Canamed.Domain.MedicalRecords.PatientVaccineDose> PatientVaccineDoses => Set<Canamed.Domain.MedicalRecords.PatientVaccineDose>();
+    public DbSet<Canamed.Domain.MedicalRecords.VaccineRecordAttachment> VaccineRecordAttachments => Set<Canamed.Domain.MedicalRecords.VaccineRecordAttachment>();
+    public DbSet<Canamed.Domain.MedicalRecords.VaccineRecordAudit> VaccineRecordAudits => Set<Canamed.Domain.MedicalRecords.VaccineRecordAudit>();
+
     public DbSet<Canamed.Domain.MedicalDocuments.MedicalDocument> MedicalDocuments => Set<Canamed.Domain.MedicalDocuments.MedicalDocument>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();

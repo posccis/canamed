@@ -12,7 +12,8 @@ public sealed class MedicalRecordService(
     IAuditRepository auditRepository,
     IUnitOfWork unitOfWork,
     ICurrentActorAccessor actorAccessor,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    Canamed.Application.MedicalRecords.Services.VaccineService? vaccineService = null)
 {
     public async Task<MedicalRecordResponse> StartOrGetRecordAsync(
         StartMedicalRecordRequest request,
@@ -654,11 +655,15 @@ public sealed class MedicalRecordService(
 
         var gynProfile = await medicalRecordRepository.GetGynecologicalProfileAsync(patientId, actor.ClinicId, cancellationToken).ConfigureAwait(false);
         var visits = await medicalRecordRepository.ListPrenatalVisitsByPatientAsync(patientId, actor.ClinicId, cancellationToken).ConfigureAwait(false);
+        var vaccineItems = vaccineService is not null
+            ? await vaccineService.GetCardItemsForPdfAsync(actor.ClinicId, patientId, cancellationToken).ConfigureAwait(false)
+            : null;
 
         return Canamed.Application.MedicalRecords.Services.PrenatalCardPdfGenerator.Generate(
             patient,
             gynProfile,
-            visits);
+            visits,
+            vaccineItems: vaccineItems);
     }
 
     private static PrenatalVisitDto MapPrenatalVisitToDto(PrenatalVisitRecord v) =>

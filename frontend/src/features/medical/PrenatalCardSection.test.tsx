@@ -1,6 +1,100 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PrenatalCardSection, type PrenatalVisitItem } from './PrenatalCardSection';
+import * as vaccinesApi from './vaccinesApi';
+
+vi.mock('./vaccinesApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./vaccinesApi')>();
+  return {
+    ...actual,
+    getDoctorPatientVaccines: vi.fn(),
+    listDoctorVaccineAudit: vi.fn().mockResolvedValue([]),
+  };
+});
+
+beforeEach(() => {
+  vi.mocked(vaccinesApi.getDoctorPatientVaccines).mockResolvedValue({
+    patientId: 'pat-1',
+    patientName: 'Juliana Silveira',
+    currentGestationalWeek: 24,
+    referenceDum: '2026-04-11',
+    totalDosesCount: 0,
+    pendingReviewCount: 0,
+    validatedCount: 0,
+    correctionRequiredCount: 0,
+    items: [
+      {
+        vaccine: {
+          id: 'v-dtpa',
+          code: 'DTPA',
+          officialName: 'Vacina dTpa',
+          displayName: 'dTpa — Tríplice Bacteriana Acelular',
+          acronym: 'dTpa',
+          description: 'Proteção contra coqueluche',
+          preventedDiseases: 'Difteria, Tétano e Coqueluche',
+          category: 'RoutinePregnant',
+          pregnancyClassification: 'Recommended',
+          isActive: true,
+          displayOrder: 1,
+          activeRecommendation: null,
+        },
+        patientVaccineRecordId: null,
+        markedNotApplicable: false,
+        notApplicableJustification: null,
+        notApplicableByProfessionalName: null,
+        notApplicableAt: null,
+        statusSummary: 'nao_informado',
+        doses: [],
+      },
+      {
+        vaccine: {
+          id: 'v-flu',
+          code: 'INFLUENZA',
+          officialName: 'Vacina Influenza Trivalente',
+          displayName: 'Influenza Trivalente',
+          acronym: 'Influenza',
+          description: 'Gripe sazonal',
+          preventedDiseases: 'Influenza',
+          category: 'RoutinePregnant',
+          pregnancyClassification: 'Recommended',
+          isActive: true,
+          displayOrder: 2,
+          activeRecommendation: null,
+        },
+        patientVaccineRecordId: null,
+        markedNotApplicable: false,
+        notApplicableJustification: null,
+        notApplicableByProfessionalName: null,
+        notApplicableAt: null,
+        statusSummary: 'nao_informado',
+        doses: [],
+      },
+      {
+        vaccine: {
+          id: 'v-vsr',
+          code: 'VSR',
+          officialName: 'Vacina VSR',
+          displayName: 'VSR — Vírus Sincicial Respiratório',
+          acronym: 'VSR',
+          description: 'Bronquiolite',
+          preventedDiseases: 'VSR',
+          category: 'RoutinePregnant',
+          pregnancyClassification: 'Recommended',
+          isActive: true,
+          displayOrder: 3,
+          activeRecommendation: null,
+        },
+        patientVaccineRecordId: null,
+        markedNotApplicable: false,
+        notApplicableJustification: null,
+        notApplicableByProfessionalName: null,
+        notApplicableAt: null,
+        statusSummary: 'nao_informado',
+        doses: [],
+      },
+    ],
+  });
+});
 
 describe('PrenatalCardSection Component (SPEC-0035 / RN-007 / GO)', () => {
   const dummyVisits: PrenatalVisitItem[] = [
@@ -69,7 +163,7 @@ describe('PrenatalCardSection Component (SPEC-0035 / RN-007 / GO)', () => {
     expect(screen.getByText(/Vigilância de Aloimunização/i)).toBeInTheDocument();
   });
 
-  it('permite alternar entre as abas Consultas & Gráficos, Vacinas da Gestante e Sorologias por Trimestre', () => {
+  it('permite alternar entre as abas Consultas & Gráficos, Vacinas da Gestante e Sorologias por Trimestre', async () => {
     render(
       <PrenatalCardSection
         patientId="pat-1"
@@ -85,9 +179,11 @@ describe('PrenatalCardSection Component (SPEC-0035 / RN-007 / GO)', () => {
     const vacinasTab = screen.getByRole('button', { name: /Vacinas da Gestante/i });
     fireEvent.click(vacinasTab);
 
-    expect(screen.getByText(/dTpa/i)).toBeInTheDocument();
-    expect(screen.getByText(/Influenza/i)).toBeInTheDocument();
-    expect(screen.getByText(/Vírus Sincicial Respiratório/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dTpa/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/Influenza/i).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/Vírus Sincicial Respiratório/i).length).toBeGreaterThanOrEqual(1);
+    });
 
     // Alterna para Sorologias por Trimestre
     const sorologiasTab = screen.getByRole('button', { name: /Sorologias por Trimestre/i });
